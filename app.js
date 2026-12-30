@@ -26,6 +26,7 @@ const icons = {
   user: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   terminal: '<rect x="1.5" y="3.5" width="21" height="17" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
   linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 10v7m0-10v.1M12 17v-7m0 3a3 3 0 0 1 6 0v4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   leetcode: '<path d="M14 3 6 11a5 5 0 0 0 0 7l2 2a5 5 0 0 0 7 0l2-2M8 9l5-5m-2 10h10"/>',
   github: '<path d="M9 19c-4 1-4-2-6-2m12 5v-4a3 3 0 0 0-1-2.3c3.3-.4 6-1.7 6-6.2a4.9 4.9 0 0 0-1.3-3.4 4.5 4.5 0 0 0-.1-3.4S17.3 2.4 15 4a12 12 0 0 0-6 0C6.7 2.4 5.4 2.7 5.4 2.7a4.5 4.5 0 0 0-.1 3.4A4.9 4.9 0 0 0 4 9.5c0 4.5 2.7 5.8 6 6.2A3 3 0 0 0 9 18v4"/>',
   home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/>',
@@ -41,7 +42,8 @@ document.querySelectorAll('[data-icon]').forEach(element => element.innerHTML = 
 const socials = [
   {title:'LinkedIn', description:'Connect with me', icon:'linkedin', url:'https://www.linkedin.com/in/sarthak-agarwal-65b79643a/'},
   {title:'GitHub', description:'SkyCodes20', icon:'github', url:'https://github.com/SkyCodes20'},
-  {title:'LeetCode', description:'My problem-solving journey', icon:'leetcode', url:'https://leetcode.com/u/SarthakAgarwal19/'}
+  {title:'LeetCode', description:'My problem-solving journey', icon:'leetcode', url:'https://leetcode.com/u/SarthakAgarwal19/'},
+  {title:'Email', description:'Get in touch', icon:'mail', url:'mailto:sarthakagarwal.dev@gmail.com'}
 ];
 const pages = [
   {title:'Home', description:'Back to the universe', icon:'home', url:'#home'},
