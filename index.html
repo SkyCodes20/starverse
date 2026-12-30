@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sarthak Agarwal's personal space for learning, building and exploring computer science.">
+  <meta name="theme-color" content="#F8F7F4">
+  <title>My Little Universe · Sarthak Agarwal</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="universe.css">
+  <link rel="stylesheet" href="practice.css">
+  <script src="theme.js"></script>
+  <script src="posts.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="journal.js" defer></script>
+  <script src="atmosphere.js" defer></script>
+  <script src="interactions.js" defer></script>
+  <script src="sketch.js" defer></script>
+  <script src="practice.js" defer></script>
+</head>
+<body>
+  <!-- Both artworks occupy the same fixed layer, so toggling causes no layout shift. -->
+  <div class="world" aria-hidden="true">
+    <div class="world-image world-light"></div>
+    <div class="world-image world-dark"></div>
+    <div class="world-shade"></div>
+    <div class="atmosphere" id="atmosphere">
+      <div class="scene-frame" id="scene-frame">
+        <div class="scene-layer scene-light" id="scene-light">
+          <div class="mist mist-one"></div><div class="mist mist-two"></div>
+          <div class="steam light-steam"></div>
+        </div>
+        <div class="scene-layer scene-dark" id="scene-dark">
+          <div class="lamp-glow"></div>
+          <div class="window-clouds"></div>
+          <div class="steam dark-steam"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Sarthak Agarwal · Home">
+      <span class="signature" aria-hidden="true">S<span class="fold"><span>arthak&nbsp;</span></span>A<span class="fold"><span>garwal</span></span><span class="period">.</span></span>
+      <span class="brand-name" aria-hidden="true">My Little Universe</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#projects" data-nav="projects">Projects</a>
+      <a href="#dsa" data-nav="dsa" aria-label="DSA Journey">DSA</a>
+      <a href="#journal" data-nav="journal">Journal</a>
+      <a href="#about" data-nav="about">About</a>
+      <a href="#connect" data-nav="connect">Connect</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button search-button" id="search-open" aria-label="Search the site" title="Search (Ctrl or Command + K)"><span data-icon="search"></span><kbd>⌘ K</kbd></button>
+      <button class="theme-switch" id="theme-toggle" type="button" aria-label="Switch theme"><span class="switch-sun" data-icon="sun"></span><span class="switch-moon" data-icon="moon"></span><span class="switch-thumb"></span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="stage">
+    <article class="window" aria-label="My Little Universe">
+      <div class="window-bar">
+        <div class="window-dots">
+          <button id="close-window" aria-label="Close window" title="Close window"><span>×</span></button>
+          <button id="minimize-window" aria-label="Minimize window" title="Minimize window"><span>−</span></button>
+          <button id="zoom-window" aria-label="Zoom window" title="Zoom window"><span>+</span></button>
+        </div>
+        <span id="window-title">My Little Universe</span>
+        <button class="icon-button expand-button" id="expand-window" aria-label="Expand window" title="Expand window"><span data-icon="expand"></span></button>
+      </div>
+      <div class="window-content">
+        <section class="view home-view" id="home" data-title="My Little Universe">
+          <div class="intro">
+            <div class="summit" aria-hidden="true"><i></i><i></i><span class="flock"></span></div>
+            <h1>Hey, I’m <em>Sarthak<span>.</span></em></h1>
+            <p class="intro-copy">A computer science student curious about<br class="desktop-break"> how things work.</p>
+          </div>
+          <div class="launcher" id="launcher" aria-label="Explore the universe"></div>
+          <div class="home-bottom">
+            <button class="text-button" id="scenery"><span data-icon="mountain"></span>View scenery</button>
+            <div id="home-socials"></div>
+            <button class="text-button" id="ambient-toggle" aria-pressed="true"><span data-icon="sparkles"></span><span>Motion on</span></button>
+          </div>
+        </section>
+        <section class="view" id="projects" data-title="Projects" hidden>
+          <div class="section-heading mast">
+            <div class="summit" aria-hidden="true"><i></i><i></i></div>
+            <h2>Projects<span>.</span></h2>
+            <p>What I’m building and what I want to try next.</p>
+          </div>
+          <article class="project">
+            <div class="meta">01 &nbsp; / &nbsp; Live · In development</div>
+            <h3>My Little Universe</h3>
+            <p>This portfolio is my first project. I wanted it to feel like opening a little desktop. You can draw in the sketchbook, try Markdown or work through the same DSA sheets I use.</p>
+            <div class="skill-list"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
+            <div class="project-links">
+              <a class="soft-link" href="#dsa">DSA Journey →</a>
+              <a class="soft-link" href="#inkpad">Markdown Playground →</a>
+            </div>
+          </article>
+          <article class="project">
+            <div class="meta">02 &nbsp; / &nbsp; Planning</div>
+            <h3>Search Engine from Scratch</h3>
+            <p>How does a search engine decide which result comes first? I want to start with a small collection of documents, build an index and experiment with ranking the matches.</p>
+            <div class="skill-list"><span>Python</span><span>FastAPI</span><span>PostgreSQL</span></div>
+          </article>
+          <a class="text-button" href="https://github.com/SkyCodes20" rel="noopener noreferrer" target="_blank"><span data-icon="github"></span>SkyCodes20 on GitHub ↗</a>
+        </section>
+        <section class="view" id="dsa" data-title="DSA Journey" hidden>
+          <div class="section-heading mast">
+            <div class="summit" aria-hidden="true"><i></i><i></i></div>
+            <h2>DSA Journey<span>.</span></h2>
+            <p>My practice sheets, one pattern at a time.</p>
+          </div>
+          <div id="dsa-workspace" aria-busy="true">Opening the sheets…</div>
+        </section>
+        <section class="view" id="journal" data-title="Journal" hidden>
+          <div id="feed">
+            <div class="section-heading mast">
+              <div class="summit" aria-hidden="true"><i></i><i></i></div>
+              <h2>Journal<span>.</span></h2>
+              <p>Thoughts, notes and things I’m learning.</p>
+            </div>
+            <div class="tools">
+              <div id="filters" role="group" aria-label="Filter entries">
+                <button aria-pressed="true">All</button><button aria-pressed="false">Articles</button><button aria-pressed="false">Notes</button>
+              </div>
+              <label class="field search-field"><span data-icon="search"></span><input type="search" id="filter" name="journal-search" autocomplete="off" placeholder="Search journal…" aria-label="Search journal"></label>
+            </div>
+            <div id="post-list" aria-live="polite"></div>
+            <a href="#inkpad" class="text-button write-link"><span data-icon="pen"></span>Markdown Playground</a>
+          </div>
+          <div id="reader" hidden>
+            <div class="tools"><a class="text-button" href="#journal"><span data-icon="book"></span>All entries</a>
+              <button class="text-button" id="size" aria-label="Adjust reading size">Aa</button>
+              <button class="text-button" id="copy"><span data-icon="link"></span>Copy link</button></div>
+            <article id="article"></article><span class="endmark" data-icon="torii"></span>
+          </div>
+        </section>
+        <section class="view" id="inkpad" data-title="Markdown Playground" hidden>
+          <div class="section-heading mast">
+            <div class="summit" aria-hidden="true"><i></i><i></i></div>
+            <h2>Markdown<br>Playground<span>.</span></h2>
+            <p>Try Markdown with a live preview.</p>
+          </div>
+          <p class="local-copy">Your documents stay in this browser. Nothing you write appears in my Journal.</p>
+          <div class="tools">
+            <a class="text-button" href="#journal"><span data-icon="book"></span>Journal</a>
+            <select id="drafts" class="field" aria-label="Open a document"></select>
+            <button class="outline" id="fresh">New document</button>
+          </div>
+          <input id="draft-title" maxlength="180" placeholder="Untitled" aria-label="Document title">
+          <div class="tools metadata">
+            <select class="field" id="draft-type" aria-label="Document type"><option>Article</option><option>Note</option></select>
+            <input class="field" type="date" id="draft-date" aria-label="Document date">
+            <input class="field" id="draft-tags" placeholder="Tags, comma separated" aria-label="Tags">
+          </div>
+          <div class="workbench">
+            <div class="format">
+              <button data-md="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
+              <button data-md="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+              <button data-md="heading" title="Heading" aria-label="Heading">H</button>
+              <button data-md="quote" title="Quotation" aria-label="Quotation">“</button>
+              <button data-md="code" title="Code" aria-label="Code" data-icon="code"></button>
+              <button data-md="link" title="Link" aria-label="Link" data-icon="link"></button>
+              <button data-md="image" title="Image" aria-label="Image" data-icon="mountain"></button>
+              <button id="preview" aria-pressed="false">Preview</button>
+            </div>
+            <div id="split">
+              <textarea id="draft-body" placeholder="# Hello world&#10;&#10;Try **bold** or *italic* text…" aria-label="Markdown text" spellcheck="true"></textarea>
+              <div id="proof" class="prose"></div>
+            </div>
+          </div>
+          <div class="tools studio-actions">
+            <small id="draft-status" role="status"></small>
+            <button class="icon-button" id="delete-draft" title="Delete document" aria-label="Delete document"><span data-icon="trash"></span></button>
+            <button class="outline" id="import-post">Import</button>
+            <input id="source-md" type="file" accept=".md,.txt,.json,text/markdown,text/plain,application/json" hidden>
+            <button class="outline" id="export-json">Save JSON</button>
+            <button class="solid" id="export-post">Save .md</button>
+          </div>
+          <details class="guide"><summary>Journal file tools</summary>
+            <p>Export a copy of <code>posts.js</code> containing the public entries and this document. Only the site owner can install this file and publish a new version.</p>
+            <button id="export-site" class="soft-link">Download posts.js</button>
+          </details>
+        </section>
+        <section class="view" id="sketch" data-title="Sketchbook" hidden>
+          <div class="tools"><h2>Sketchbook<span>.</span></h2>
+            <button id="undo" class="icon-button" title="Undo" aria-label="Undo" data-icon="undo"></button>
+            <button id="redo" class="icon-button" title="Redo" aria-label="Redo" data-icon="redo"></button>
+            <button id="clear-pad" class="icon-button" title="Clear drawing" aria-label="Clear drawing" data-icon="trash"></button>
+          </div>
+          <div class="paper"><canvas id="pad" width="1500" height="900" aria-label="Draw with a mouse, stylus or finger"></canvas><span>Draw on the paper</span></div>
+          <div class="tools sketch-tools">
+            <div id="swatches" role="group" aria-label="Ink colors"></div>
+            <input type="range" min="2" max="48" value="15" id="brush" aria-label="Brush width">
+            <button class="solid" id="save-drawing">Save PNG</button>
+          </div>
+        </section>
+        <section class="view" id="about" data-title="About me" hidden>
+          <a class="back-link" href="#home">Home</a>
+          <div class="section-heading"><p class="eyebrow">The person behind the screen</p><h2>A little about me<span>.</span></h2></div>
+          <div class="about-grid">
+            <div>
+              <p>I'm Sarthak Agarwal, a computer science undergraduate from India, currently studying in my third semester.</p>
+              <p>I’m learning how software works, one concept at a time. I practise data structures and algorithms in Java, explore Python and build my understanding of the web with HTML, CSS and JavaScript.</p>
+              <p>My goal is to get better at engineering through hands-on learning, curiosity and consistent practice.</p>
+            </div>
+            <div class="about-art" aria-hidden="true"><span class="about-art-light"></span><span class="about-art-dark"></span></div>
+          </div>
+          <h3>What I'm learning</h3>
+          <div class="skill-list"><span>Java</span><span>Python</span><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Data structures & algorithms</span></div>
+          <blockquote>Always curious about what happens beneath the surface.</blockquote>
+          <a class="soft-link" href="#connect">Find me elsewhere</a>
+        </section>
+        <section class="view" id="terminal" data-title="Terminal" hidden>
+          <a class="back-link" href="#home">Home</a>
+          <div class="section-heading"><p class="eyebrow">A little command space</p><h2>Terminal<span>.</span></h2><p>Explore this site using commands. Try <code>help</code> to get started.</p></div>
+          <div class="terminal-shell">
+            <div class="terminal-top"><span class="terminal-indicator"></span> visitor@universe</div>
+            <div id="terminal-output" class="terminal-output" role="log" aria-live="polite"></div>
+            <form id="terminal-form"><label for="terminal-input" aria-label="Command">❯</label><input id="terminal-input" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type a command…" aria-label="Terminal command"><button type="submit" title="Run command" aria-label="Run command">↵</button></form>
+          </div>
+          <div class="command-chips" aria-label="Quick commands"><button data-command="help">help</button><button data-command="whoami">whoami</button><button data-command="projects">projects</button><button data-command="dsa">dsa</button><button data-command="markdown">markdown</button><button data-command="sketch">sketch</button><button data-command="theme">theme</button><button data-command="clear">clear</button></div>
+        </section>
+        <section class="view" id="connect" data-title="Connect" hidden>
+          <a class="back-link" href="#home">Home</a>
+          <div class="section-heading"><p class="eyebrow">Beyond this little universe</p><h2>Let’s connect<span>.</span></h2><p>Find me on these platforms.</p></div>
+          <div class="social-list" id="social-list"></div>
+        </section>
+      </div>
+    </article>
+  </main>
+  <div class="vista" hidden>
+    <button id="light-source" aria-label="Dim the lamp"></button>
+    <div class="vista-bar">
+      <button class="text-button" id="restore"><span data-icon="window"></span><span>Restore window</span></button>
+      <button class="text-button" id="wind"><span data-icon="wind"></span><span>Stir the wind</span></button>
+    </div>
+  </div>
+  <footer class="footer">
+    <div><span class="crest" data-icon="torii"></span><span class="footer-motto">Code · Learn · Build · Explore</span></div>
+    <div class="footer-right"><div id="footer-socials" class="footer-socials"></div></div>
+  </footer>
+  <dialog id="study-dialog" aria-labelledby="study-title"></dialog>
+  <div id="toast" role="status"></div>
+  <dialog class="search-dialog" id="search-dialog" aria-label="Site search">
+    <div class="search-head"><span data-icon="search"></span><input id="search-input" placeholder="Search pages and writing…" aria-label="Search pages and links" autocomplete="off"><button id="search-close" class="icon-button" aria-label="Close search"><span data-icon="x"></span></button></div>
+    <div id="search-results" class="search-results"></div>
+    <div class="search-hint"><span>↑ ↓ to navigate</span><span>Enter to open · Esc to close</span></div>
+  </dialog>
+  <noscript><p class="noscript-message">Enable JavaScript to use the interactive launcher and theme switch.</p></noscript>
+</body>
+</html>

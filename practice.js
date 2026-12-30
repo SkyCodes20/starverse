@@ -1,0 +1,438 @@
+// DSA Journey. Only load the catalog when someone opens this part of the site.
+(() => {
+  const root = document.getElementById('dsa-workspace');
+  const modal = document.getElementById('study-dialog');
+  const storageKey = 'little-universe.dsa.v1';
+  const format = 'little-universe/dsa';
+  const find = selector => root.querySelector(selector);
+  const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
+    .replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const unique = values => Array.from(new Set(values));
+  const number = n => String(n).padStart(2,'0');
+  const sectionNames = {A:'Core practice', B:'Extra practice', C:'Checkpoint', D:'Revisit in later sheets'};
+  let sheets, problems, allIds, loading, sheet, topic, matches, lastPick;
+  let records = {};
+  let storageBlocked = false;
+  let warning = '';
+
+  function setUp() {
+    ({sheets, problems} = window.practiceData);
+    allIds = Object.keys(problems).map(Number);
+    sheets.forEach((book, i) => {
+      book.num = i+1;
+      book.topics.forEach((part, j) => {
+        part.num = j+1;
+        part.patterns.forEach((group, k) => {
+          group.key = [i,j,k].join('-');
+          group.ids = unique(group.items.map(item=>item.id));
+        });
+        part.ids = unique(part.patterns.flatMap(group=>group.ids));
+      });
+      book.ids = unique(book.topics.flatMap(part=>part.ids));
+    });
+    loadProgress();
+  }
+
+  // Both downloads and local storage use the same versioned format.
+  function decode(text) {
+    const data = JSON.parse(text);
+    const isObject = obj => obj && typeof obj === 'object' && !Array.isArray(obj);
+    if (data?.format !== format || data.version !== 1 || !isObject(data.records)) throw Error();
+    const clean = {};
+    for (const [key, item] of Object.entries(data.records)) {
+      if (!Object.hasOwn(problems,key) || !isObject(item) || typeof item.solved !== 'boolean' ||
+          typeof item.bookmark !== 'boolean' || typeof item.note !== 'string' || item.note.length>100000) throw Error();
+      clean[key] = {solved:item.solved, bookmark:item.bookmark, note:item.note};
+    }
+    return clean;
+  }
+  function encode() {
+    return JSON.stringify({format,version:1,savedAt:new Date().toISOString(),records});
+  }
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      records = raw ? decode(raw) : {};
+      storageBlocked = false;
+      warning = '';
+    } catch {
+      storageBlocked = true;
+      warning = 'Saved progress could not be opened. Changes are temporary. Export a JSON backup before leaving.';
+    }
+  }
+  function saveProgress() {
+    try {
+      if (storageBlocked) throw Error();
+      localStorage.setItem(storageKey,encode());
+      warning = '';
+    } catch {
+      warning = 'Changes are only in this tab. Export a JSON backup before leaving.';
+    }
+    const banner = find('#storage-warning');
+    banner.hidden = !warning;
+    banner.textContent = warning;
+  }
+  function update(id, change) {
+    const entry = {solved:false,bookmark:false,note:'',...records[id],...change};
+    if (entry.solved || entry.bookmark || entry.note) records[id] = entry;
+    else delete records[id];
+    saveProgress();
+  }
+  function merge(imported) {
+    // A backup can add check marks and bookmarks. It never clears existing progress.
+    const next = {...records};
+    for (const [id, item] of Object.entries(imported)) {
+      const current = records[id];
+      if (!current) { next[id] = item; continue; }
+      const notes = [current.note];
+      if (item.note && !current.note.split('\n\n— Imported note —\n\n').includes(item.note)) notes.push(item.note);
+      const note = notes.filter(Boolean).join('\n\n— Imported note —\n');
+      if (note.length>100000) throw Error();
+      next[id] = {solved:current.solved || item.solved,bookmark:current.bookmark || item.bookmark,note};
+    }
+    records = next;
+    saveProgress();
+  }
+  const count = ids => ids.reduce((sum,id)=>sum+Number(!!records[id]?.solved),0);
+  const percent = ids => Math.round(1000*count(ids)/ids.length)/10;
+  const score = ids => '<span class="score">'+count(ids)+' / '+ids.length+'</span>';
+  const meter = ids => '<progress aria-label="Solved" value="'+count(ids)+'" max="'+ids.length+'"></progress>';
+  const button = (cmd,label,symbol,style='text-button') =>
+    '<button type="button" data-action="'+cmd+'" class="'+style+'">'+(symbol?icon(symbol):'')+label+'</button>';
+  const download = book => '<a class="text-button pdf-link" href="sheets/'+encodeURIComponent(book.pdf)+
+    '" aria-label="Download PDF '+book.num+' · '+escape(book.name)+'" download>'+icon('download')+'PDF</a>';
+  const zip = '<a class="text-button" href="sheets/DSA-sheets.zip" download>'+icon('download')+'All PDFs (.zip)</a>';
+
+  function summary() {
+    return '<div class="study-total"><span>Overall progress</span>'+meter(allIds)+score(allIds)+
+      '<strong>'+percent(allIds)+'%</strong></div>';
+  }
+  function shelf() {
+    return '<div class="sheet-list">'+sheets.map(book=>
+      '<div class="sheet-row"><a class="sheet-open" href="#dsa/'+book.num+'">'+
+        '<span class="sheet-num">'+number(book.num)+'</span><span class="sheet-name">'+escape(book.name)+'</span>'+
+        '<span class="sheet-prog">'+meter(book.ids)+score(book.ids)+'</span><span class="turn">›</span></a>'+
+        download(book)+'</div>').join('')+'</div>';
+  }
+  function sheetHeader() {
+    if (!sheet) return '';
+    return '<div class="crumbs"><a href="#dsa" class="text-button">← All sheets</a>'+
+      button('guide','Study guide','book')+download(sheet)+'</div>'+
+      '<div class="book-title"><span class="sheet-num">'+number(sheet.num)+'</span><h3>'+escape(sheet.name)+'</h3>'+
+      score(sheet.ids)+'</div><div class="parts" role="group" aria-label="Topics">'+
+      sheet.topics.map(part=>'<a href="#dsa/'+sheet.num+'/'+part.num+'"'+(topic===part?' aria-current="page"':'')+'>'+
+        escape(part.name)+' '+score(part.ids)+'</a>').join('')+'</div>';
+  }
+  function displayForm() {
+    root.innerHTML = '<p role="alert" id="storage-warning" '+(warning?'':'hidden')+'>'+warning+'</p>'+
+      '<div id="study-summary" aria-live="polite"></div><div id="sheet-heading"></div>'+
+      '<div class="study-filters"><label class="field search-field">'+icon('search')+
+      '<input id="lc-search" name="practice-search" autocomplete="off" type="search" placeholder="Problem, number or pattern…" aria-label="Search problems and patterns"></label>'+
+      '<select class="field" id="lc-level" aria-label="Difficulty"><option value="">All levels</option>'+
+        '<option>Easy</option><option>Medium</option><option>Hard</option></select>'+
+      '<select class="field" id="lc-status" aria-label="Progress and priority"><option value="">All problems</option>'+
+        '<option>Unsolved</option><option>Solved</option><option>Must</option><option>Bookmarked</option><option>With notes</option></select>'+
+      button('random','Random','shuffle','outline roll')+'</div>'+
+      '<div id="patterns"></div><div class="study-tools">'+
+      button('backup','Progress & backups','download')+zip+'</div>'+
+      '<p class="local-copy">Tick problems as you solve them. Repeats share one check mark. Progress stays in this browser. Export a JSON backup to move it to another device.</p>';
+    root.setAttribute('aria-busy','false');
+    render();
+  }
+  const words = str => str.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  function getGroups(query,level,status) {
+    const groups = [];
+    const num = query.match(/^(?:lc\s*|#\s*)?(\d+)$/i);
+    const terms = words(query).split(' ');
+    for (const book of sheet?[sheet]:sheets) {
+      for (const part of topic?[topic]:book.topics) {
+        for (const group of part.patterns) {
+          const items = group.items.filter(item=>{
+            const {id,must,note} = item;
+            const problem = problems[id];
+            const data = records[id];
+            if (level && problem.level!==level) return false;
+            if (status==='Solved' && !data?.solved || status==='Unsolved' && data?.solved ||
+                status==='Must' && !must || status==='Bookmarked' && !data?.bookmark ||
+                status==='With notes' && !data?.note) return false;
+            if (num) return id===Number(num[1]);
+            const text = words([id,problem.name,problem.keywords,part.name,group.name,note].join(' '));
+            return terms.every(term=>text.includes(term));
+          });
+          if (items.length) groups.push({book,part,group,items});
+        }
+      }
+    }
+    return groups;
+  }
+  function problemLine(item) {
+    const id = item.id, problem = problems[id], data = records[id];
+    const name = escape(problem.name);
+    return '<div class="problem-line"><label class="tick"><input type="checkbox" data-solved="'+id+
+      '" aria-label="Solved '+id+' '+name+'" '+(data?.solved?'checked':'')+'></label>'+
+      '<div class="question"><a target="_blank" rel="noopener noreferrer" href="https://leetcode.com/problems/'+problem.slug+'/">'+
+      '<span class="lc-id">'+id+'.</span> '+name+' '+icon('arrow')+'</a>'+
+      '<div class="flags"><span class="difficulty '+problem.level+'">'+problem.level+'</span>'+
+        (item.must?'<span class="priority">Must</span>':'')+(problem.premium?'<span>Premium</span>':'')+
+        (item.note?'<span>'+escape(item.note)+'</span>':'')+'</div></div>'+
+      '<button data-note="'+id+'" class="mini" aria-label="Notes for '+id+'" title="Personal notes" data-filled="'+!!data?.note+'">'+icon('pen')+'</button>'+
+      '<button data-bookmark="'+id+'" class="mini" aria-label="Bookmark '+id+'" title="Bookmark" aria-pressed="'+!!data?.bookmark+'">'+
+      icon('bookmark')+'</button></div>';
+  }
+  function groupHTML({book,part,group,items},open) {
+    const skills = group.section==='C' && part.skills;
+    return '<details class="pattern" data-key="'+group.key+'" '+(open?'open':'')+'>'+
+      '<summary><span>'+escape(group.name)+'</span>'+score(group.ids)+'</summary>'+
+      (group.hint?'<p class="pattern-hint">'+escape(group.hint)+'</p>':'')+
+      items.map(problemLine).join('')+
+      (skills?'<details class="skills-check"><summary>Skills to check</summary><ul>'+
+        skills.map(s=>'<li>'+escape(s)+'</li>').join('')+'</ul></details>':'')+
+      '</details>';
+  }
+  function render(keep=false) {
+    const query = find('#lc-search').value.trim(), level=find('#lc-level').value, status=find('#lc-status').value;
+    const filtered = query || level || status;
+    const groups = getGroups(query,level,status);
+    matches = unique(groups.flatMap(row=>row.items.map(item=>item.id)));
+    find('[data-action=random]').disabled = matches.length===0;
+    const backup = find('[data-action=backup]');
+    find('#study-summary').innerHTML=summary();
+    find('#sheet-heading').innerHTML=sheetHeader();
+    const results = find('#patterns');
+    // On longer practice pages the backup control stays near the top.
+    if (sheet || filtered) find('#study-summary').append(backup);
+    else find('.study-tools').prepend(backup);
+    if (!sheet && !filtered) { results.innerHTML=shelf(); return; }
+    const prior = new Map([...results.querySelectorAll('.pattern')].map(el=>[el.dataset.key,el.open]));
+    let html = '';
+    if (filtered) {
+      html += '<div class="match-count"><span role="status">'+matches.length+' distinct problem'+(matches.length===1?'':'s')+
+        (topic?' in '+escape(topic.name):'')+'</span>'+button('clear','Clear filters','x')+'</div>';
+    }
+    if (!matches.length) html+='<p class="empty-match">No problems match these filters.</p>';
+    if (groups.length>1 && sheet) {
+      html += '<label class="jump-row"><span>'+groups.length+' patterns</span>'+
+        '<select class="field" aria-label="Jump to pattern" id="pattern-jump"><option value="">Jump to pattern</option>'+
+        groups.map(({group})=>'<option value="'+group.key+'">'+
+          (group.section ? group.section+' · ' : '')+escape(group.name)+'</option>').join('')+'</select></label>';
+    }
+    let lastHeading;
+    groups.forEach((row,index)=>{
+      const {group,part,book} = row;
+      const heading = !sheet ? number(book.num)+' · '+part.name+(group.section?' / '+group.section:'')
+        : group.section ? group.section+' · '+sectionNames[group.section] : part.name;
+      if (heading!==lastHeading) {
+        html+='<h4 class="pattern-head">'+escape(heading)+'</h4>';
+        lastHeading=heading;
+      }
+      const open = keep && prior.has(group.key) ? prior.get(group.key) : filtered ? matches.length<=50 : index===0;
+      html += groupHTML(row,open);
+    });
+    results.innerHTML=html;
+  }
+
+  // A single native dialog handles keyboard focus and Escape for each tool.
+  function show(title,markup) {
+    modal.innerHTML = '<div class="study-head"><h3 id="study-title">'+escape(title)+'</h3>'+
+      '<button class="mini" data-action="close" aria-label="Close dialog">'+icon('x')+'</button></div>'+markup;
+    if (!modal.open) modal.showModal();
+    modal.scrollTop=0;
+  }
+  function guide() {
+    const blocks = sheet.guide.concat(sheet.theory||[]);
+    show('Study guide · '+number(sheet.num),'<div class="guide-body">'+blocks.map(([title,text,code])=>
+      '<details><summary>'+escape(title)+(code?' · Java':'')+'</summary>'+
+        (code?'<pre><code>'+escape(text)+'</code></pre>':'<p>'+escape(text).replaceAll(' • ','<br>• ')+'</p>')+'</details>'
+    ).join('')+'</div>');
+  }
+  function random(revision=false) {
+    const source = revision ? matches.filter(id=>records[id]?.solved) : matches;
+    const pool = source.length>1 ? source.filter(id=>id!==lastPick) : source;
+    if (!pool.length) return;
+    lastPick=pool[Math.floor(Math.random()*pool.length)];
+    show('Random practice','<div class="pick">'+problemLine({id:lastPick})+'</div>'+
+      '<div class="pick-actions">'+button('again','Another problem','shuffle')+
+      button('revision','Revise a solved problem','undo')+'</div><small role="status"></small>');
+    modal.querySelector('[data-action=again]').disabled=matches.length<2;
+    modal.querySelector('[data-action=revision]').disabled=!matches.some(id=>records[id]?.solved);
+  }
+  function notes(id) {
+    show('Notes · '+id,'<p class="note-name">'+escape(problems[id].name)+'</p>'+
+      '<textarea class="field" aria-label="Personal notes" placeholder="What helped you solve it?" rows="7" maxlength="100000"></textarea>'+
+      '<div class="pick-actions"><small role="status">Saved in your browser as you type.</small>'+
+      button('close','Done',null,'solid')+'</div>');
+    const input = modal.querySelector('textarea');
+    if (warning) modal.querySelector('small').textContent=warning;
+    input.value=records[id]?.note||'';
+    input.focus();
+    input.oninput=()=>{
+      update(id,{note:input.value});
+      modal.querySelector('small').textContent=warning||'Saved in this browser.';
+    };
+    modal.addEventListener('close',()=>render(true),{once:true});
+  }
+  function backups() {
+    show('Progress & backups',
+      '<p>Your check marks, bookmarks and personal notes are saved on this browser and site address. Make a backup before clearing browser data or changing sites.</p>'+
+      '<div class="backup-actions">'+button('export','Export JSON','download','solid')+
+      button('import','Import JSON',null,'outline')+'<input type="file" accept=".json,application/json" hidden></div>'+
+      '<p>Importing adds progress to this browser and keeps your existing work. Only import a backup you trust.</p>'+
+      '<p class="import-message" role="status"></p><hr><p>CSV includes your notes. The PNG summary only shows counts.</p>'+
+      '<div class="backup-actions">'+button('csv','Spreadsheet (.csv)','download')+button('png','Progress card (.png)','download')+'</div>');
+    const file=modal.querySelector('input');
+    const message=modal.querySelector('.import-message');
+    file.onchange=async()=>{
+      const selected=file.files[0];
+      if (!selected) return;
+      file.value='';
+      try {
+        if (selected.size>32000000) throw Error();
+        const incoming=decode(await selected.text());
+        if (!modal.open || !file.isConnected) return;
+        merge(incoming);
+        render(true);
+        message.textContent=warning||'Backup merged. '+count(allIds)+' of '+allIds.length+' problems solved.';
+      } catch { message.textContent='Couldn’t read this DSA backup. Your progress hasn’t changed.'; }
+    };
+  }
+  function saveFile(name,blob) {
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='dsa-'+name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  function spreadsheet() {
+    // Quote text and protect notes that spreadsheets could interpret as formulas.
+    function cell(value) {
+      let text=String(value);
+      if (/^\s*[=+\-@]/.test(text)) text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    }
+    const lines=[['Sheet','Topic','Pattern','Section','ID','Problem','Level','Must','Link','Solved','Bookmarked','Notes']];
+    for (const book of sheets) for (const part of book.topics) for (const group of part.patterns) {
+      for (const {id,must} of group.items) {
+        const p=problems[id], data=records[id];
+        lines.push([book.num,part.name,group.name,group.section,id,p.name,p.level,!!must,
+          'https://leetcode.com/problems/'+p.slug+'/',!!data?.solved,!!data?.bookmark,data?.note||'']);
+      }
+    }
+    const csv=lines.map(row=>row.map(cell).join(',')).join('\r\n');
+    saveFile('practice.csv',new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  }
+  function progressCard() {
+    const canvas=document.createElement('canvas');
+    canvas.width=1200;canvas.height=800;
+    const ctx=canvas.getContext('2d');
+    const color=token=>getComputedStyle(root).getPropertyValue('--'+token).trim();
+    ctx.fillStyle=color('paper');ctx.fillRect(0,0,1200,800);
+    function label(text,x,y,font,token) {
+      ctx.font=font;ctx.fillStyle=color(token);ctx.fillText(text,x,y);
+    }
+    label('MY LITTLE UNIVERSE    /    '+new Date().toLocaleDateString('en-GB'),74,87,'22px monospace','muted');
+    label('DSA Journey.',72,192,'76px Georgia','text');
+    label(count(allIds)+' / '+allIds.length+' solved',786,186,'32px monospace','accent');
+    sheets.forEach((book,i)=>{
+      const y=298+99*i;
+      label(number(book.num),76,y,'22px monospace','accent');
+      label(book.name,142,y,'33px Georgia','text');
+      label(count(book.ids)+' / '+book.ids.length,947,y,'26px monospace','muted');
+      ctx.fillStyle=color('line');ctx.fillRect(142,y+22,980,6);
+      ctx.fillStyle=color('accent');ctx.fillRect(142,y+22,980*count(book.ids)/book.ids.length,6);
+    });
+    canvas.toBlob(blob=>{if(blob)saveFile('progress.png',blob)});
+  }
+
+  const commands = {
+    clear:()=>{ for (const field of root.querySelectorAll('input[type=search],select')) field.value=''; render(); },
+    guide, random, backup:backups,
+    close:()=>modal.close(),
+    again:()=>random(),
+    revision:()=>random(true),
+    export:()=>saveFile('backup.json',new Blob([encode()],{type:'application/json'})),
+    import:()=>modal.querySelector('input[type=file]').click(),
+    csv:spreadsheet, png:progressCard
+  };
+  function handleClick(event) {
+    const control=event.target.closest('button');
+    if (!control) return;
+    const {action,note,bookmark}=control.dataset;
+    if (action) commands[action]();
+    else if (note) notes(note);
+    else if (bookmark) {
+      const active=!records[bookmark]?.bookmark;
+      update(bookmark,{bookmark:active});
+      control.setAttribute('aria-pressed',String(active));
+      refresh(control,'bookmark',bookmark);
+    }
+  }
+  function refresh(control,kind,id) {
+    const key=control.closest('.pattern')?.dataset.key;
+    const previousY=control.getBoundingClientRect().top;
+    render(true);
+    if (modal.open) {
+      const status=modal.querySelector('small');
+      if (status) status.textContent=warning||'Progress updated.';
+      modal.querySelector('[data-action=again]').disabled=!matches.some(match=>match!==lastPick);
+      modal.querySelector('[data-action=revision]').disabled=!matches.some(match=>records[match]?.solved);
+    } else if (key) {
+      const current=find('[data-key="'+key+'"] [data-'+kind+'="'+id+'"]');
+      if(current) {
+        current.focus({preventScroll:true});
+        window.scrollBy({top:current.getBoundingClientRect().top-previousY,behavior:'instant'});
+      }
+    }
+  }
+  function handleChange(event) {
+    const id=event.target.dataset.solved;
+    if (id) {
+      update(id,{solved:event.target.checked});
+      refresh(event.target,'solved',id);
+    } else if (event.target.id==='pattern-jump') {
+      if (!event.target.value) return;
+      const group=find('[data-key="'+event.target.value+'"]');
+      group.open=true;
+      group.querySelector('summary').focus({preventScroll:true});
+      group.scrollIntoView({block:'start'});
+      event.target.value='';
+    } else if (event.target.matches('select')) render();
+  }
+  for (const container of [root,modal]) {
+    container.addEventListener('click',handleClick);
+    container.addEventListener('change',handleChange);
+  }
+  root.addEventListener('input',event=>{if(event.target.id==='lc-search')render()});
+  window.addEventListener('storage',event=>{
+    if (sheets && (event.key===storageKey || event.key===null)) {
+      loadProgress();
+      if (find('#patterns')) render(true);
+    }
+  });
+  function route() {
+    if (modal.open) modal.close();
+    const [view,s,t]=location.hash.slice(1).split('/');
+    if (view!=='dsa') return;
+    if (!sheets) {
+      if (loading) return;
+      loading=true;
+      const data=document.createElement('script');
+      data.src='practice-data.js';
+      data.onload=()=>{setUp();route()};
+      data.onerror=()=>{
+        loading=false;
+        root.setAttribute('aria-busy','false');
+        root.innerHTML='<p>Couldn’t load the practice list. Refresh to try again.</p>'+zip;
+      };
+      document.head.append(data);
+      return;
+    }
+    sheet=sheets[Number(s)-1];
+    topic=sheet && (sheet.topics[Number(t)-1]||sheet.topics[0]);
+    displayForm();
+    if (topic) document.title=topic.name+' · DSA Journey · Sarthak Agarwal';
+  }
+  window.addEventListener('hashchange',route);
+  route();
+})();
