@@ -1,20 +1,20 @@
-# My Little Universe
+# STARVERSE — My Little Universe
 
-A personal space on the web for building, learning, experimenting and sharing.
+A personal space on the web to code, learn, build and explore.
 
-My Little Universe is an evolving developer portfolio that brings together my projects, thoughts, learning resources and interactive tools in a single place.
+STARVERSE is an evolving developer portfolio that brings together my projects, learning resources, personal reflections and interactive tools. It is designed to grow alongside my journey as a software engineer.
 
-**[Explore the website](https://skycodes20.github.io)**
+**[Explore STARVERSE](https://starverse.pages.dev)**
 
 ## Features
 
 - **Interactive Portfolio** — A desktop-inspired interface with Japanese Ink and Midnight Amber themes.
-- **DSA Journey** — Five pattern-based practice sheets containing 698 distinct LeetCode problems, with progress tracking, bookmarks, notes and revision tools.
-- **Downloadable Resources** — Original DSA sheets available as PDFs for offline practice.
+- **DSA Journey** — Five pattern-based practice sheets covering 698 unique LeetCode problems, with progress tracking, bookmarks, notes and revision tools.
+- **Downloadable Resources** — DSA practice sheets available as PDFs for offline learning.
 - **Markdown Playground** — A Markdown editor with live preview, local drafts and document import/export.
 - **Journal** — Personal reflections, experiences and thoughts.
-- **Interactive Terminal** — A command-based way to explore the website.
-- **Sketchbook** — A canvas for drawing and experimenting.
+- **Interactive Terminal** — A command-based interface for exploring the website.
+- **Sketchbook** — An interactive canvas for drawing and experimentation.
 - **Responsive Design** — Designed for desktop and mobile devices.
 
 ## Tech Stack
@@ -23,20 +23,21 @@ My Little Universe is an evolving developer portfolio that brings together my pr
 |---|---|
 | HTML5 | Structure and content |
 | CSS3 | Styling, animations and responsive layouts |
-| JavaScript | Interactivity and application logic |
+| JavaScript | Application logic and interactivity |
 | LocalStorage | Browser-local data persistence |
-| Canvas API | Drawing and image generation |
-| GitHub Pages | Hosting and deployment |
+| Canvas API | Interactive drawing |
+| Git & GitHub | Version control and source code hosting |
+| Cloudflare Pages | Hosting and continuous deployment |
 
-The current version uses vanilla HTML, CSS and JavaScript without a frontend framework or backend server.
+The current version is built using vanilla HTML, CSS and JavaScript without a frontend framework or backend server.
 
 ## Run Locally
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/SkyCodes20/skycodes20.github.io.git
-cd skycodes20.github.io
+git clone https://github.com/SkyCodes20/my-little-universe.git
+cd my-little-universe
 ```
 
 Start a local development server:
@@ -45,7 +46,7 @@ Start a local development server:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000` in your browser.
+Open `http://localhost:8000` in your browser.
 
 ## Project Structure
 
@@ -69,31 +70,37 @@ Open `http://127.0.0.1:8000` in your browser.
 └── README.md
 ```
 
+## Deployment
+
+STARVERSE is hosted on Cloudflare Pages and connected to this GitHub repository.
+
+Changes pushed to the `main` branch automatically trigger a new deployment.
+
 ## Privacy and Data
 
 Practice progress, bookmarks, notes and Markdown drafts are stored locally in the user's browser.
 
-The website does not require an account or connect to a user's LeetCode account. Practice progress is tracked manually. Export and import options are available for backing up supported data.
+No account is required. LeetCode progress is tracked manually, and supported data can be exported and imported for backup.
 
 ## Future Plans
 
-- Search engine from scratch
-- Backend integration
-- Interactive coding experiments
-- Additional learning resources
-- Performance and accessibility improvements
-
-This project is intended to grow alongside my understanding of software engineering.
+- Build a search engine from scratch.
+- Introduce backend and database integration.
+- Develop interactive coding experiments.
+- Expand learning resources and developer tools.
+- Improve performance and accessibility.
 
 ## Development
 
-The initial implementation was developed with AI assistance. I am using this project as a long-term learning platform to understand, maintain and extend its functionality.
+The initial implementation was developed with AI assistance. I am actively learning, maintaining and extending the codebase as a long-term software engineering project.
 
 ## Connect
 
+- [Portfolio](https://starverse.pages.dev)
 - [LinkedIn](https://www.linkedin.com/in/sarthak-agarwal-65b79643a/)
 - [GitHub](https://github.com/SkyCodes20)
 - [LeetCode](https://leetcode.com/u/SarthakAgarwal19/)
+- [Email](mailto:sarthakagarwal.dev@gmail.com)
 
 ---
 
