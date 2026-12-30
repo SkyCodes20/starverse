@@ -110,7 +110,7 @@ function showPage() {
   document.querySelectorAll('[data-nav]').forEach(link => {
     if(link.dataset.nav===(page.id==="inkpad"?"journal":page.id)) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
-  document.title = page.id === 'home' ? 'My Little Universe · Sarthak Agarwal' : page.dataset.title+' · Sarthak Agarwal';
+  document.title = page.id === 'home' ? 'STARVERSE · Sarthak Agarwal' : page.dataset.title+' · STARVERSE';
   if (window.scrollY>0) window.scrollTo({top:0,behavior:'instant'});
 }
 window.addEventListener('hashchange', showPage);
