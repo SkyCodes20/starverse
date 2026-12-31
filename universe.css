@@ -336,3 +336,83 @@ body.looking{height:100svh;overflow:hidden}
  #sketch h2{font-size:1.52rem}
  .studio-actions button{padding:6px}
 }
+
+/* About — Technical toolkit */
+
+.toolkit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.toolkit-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tile);
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.toolkit-card h4 {
+  margin: 0 0 16px;
+  font: 500 1.15rem var(--serif);
+  color: var(--text);
+}
+
+.toolkit-card:last-child {
+  grid-column: 1 / -1;
+}
+
+.toolkit-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .toolkit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toolkit-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-card {
+    transition: none;
+  }
+
+  .toolkit-card:hover {
+    transform: none;
+  }
+}
+.toolkit-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolkit-card h4 svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* Future learning goals */
+
+.exploring-next {
+  margin-top: 16px;
+  border-color: var(--accent);
+  background: linear-gradient(
+    135deg,
+    var(--tile),
+    var(--bg)
+  );
+}
+
+.exploring-next h4 {
+  color: var(--accent);
+}
