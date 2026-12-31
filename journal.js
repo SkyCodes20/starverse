@@ -15,13 +15,15 @@
     return node('div',(post.category||post.type)+' · '+date,'meta');
   }
   // Small Markdown subset. Build nodes so HTML in a draft remains plain text.
-  function inline(parent,text){
+  function inline(parent,text,allowImages=true){
     const pattern=/\*\*(.+?)\*\*|\*([^*]+)\*|\x60([^\x60]+)\x60|(!?)\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g;
     let offset=0;
     for(const match of text.matchAll(pattern)){
       parent.append(text.slice(offset,match.index));
       const [raw,bold,italic,code,image,label,url]=match;
-      if(image){
+      if(image && !allowImages){
+        parent.append(raw);
+      }else if(image){
         const img=node('img');img.src=url;img.alt=label;img.loading='lazy';img.referrerPolicy='no-referrer';parent.append(img);
       }else if(url){
         const a=node('a',label||url);a.href=url;a.rel='noopener noreferrer';a.target='_blank';parent.append(a);
@@ -30,7 +32,7 @@
     }
     parent.append(text.slice(offset));
   }
-  function render(parent,raw){
+  function render(parent,raw,allowImages=true){
     const parts=raw.replace(/\r/g,'').split(/^\x60{3}.*$/m);
     for(const [index,part] of parts.entries()){
       if(index%2){
@@ -43,18 +45,20 @@
         if(!line.trim()){para=null;continue}
         if(heading||line.startsWith('> ')){
           const el=node(heading?(heading[1].length>2?'h4':'h3'):'blockquote');
-          inline(el,heading?heading[2]:line.slice(2));parent.append(el);para=null;
+          inline(el,heading?heading[2]:line.slice(2),allowImages);parent.append(el);para=null;
         }else if(bullet){
           const type=bullet[1].endsWith('.')?'ol':'ul';
           if(!list||list.localName!==type){list=node(type);parent.append(list)}
-          const li=node('li');inline(li,bullet[2]);list.append(li);para=null;
+          const li=node('li');inline(li,bullet[2],allowImages);list.append(li);para=null;
         }else{
           if(!para){para=node('p');parent.append(para)}else para.append(node('br'));
-          inline(para,line);
+          inline(para,line,allowImages);
         }
       }
     }
   }
+  // Notes can come from a backup. Keep remote images as text in this preview.
+  window.previewStudyNote = (parent, raw) => render(parent, raw, false);
   function list(){
     const kind=$('filters').querySelector('[aria-pressed=true]').textContent;
     const query=$('filter').value.trim().toLowerCase();

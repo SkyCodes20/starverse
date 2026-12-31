@@ -2,6 +2,10 @@
 (() => {
   const root = document.getElementById('dsa-workspace');
   const modal = document.getElementById('study-dialog');
+  const desk = window.studyDesk;
+  const store = window.studyStore;
+  const resumeKey = 'starverse.last-problem';
+  let recent;
   const storageKey = 'little-universe.dsa.v1';
   const format = 'little-universe/dsa';
   const find = selector => root.querySelector(selector);
@@ -30,24 +34,32 @@
       });
       book.ids = unique(book.topics.flatMap(part=>part.ids));
     });
-    loadProgress();
+    try { recent = Number(localStorage.getItem(resumeKey)); } catch {}
+    return store.open().then(loadProgress);
   }
 
   // Both downloads and local storage use the same versioned format.
-  function decode(text) {
+  function decode(text, backup=false) {
     const data = JSON.parse(text);
     const isObject = obj => obj && typeof obj === 'object' && !Array.isArray(obj);
-    if (data?.format !== format || data.version !== 1 || !isObject(data.records)) throw Error();
+    if (data?.format !== format || !(data.version===1 || backup && data.version===2) || !isObject(data.records)) throw Error();
     const clean = {};
     for (const [key, item] of Object.entries(data.records)) {
       if (!Object.hasOwn(problems,key) || !isObject(item) || typeof item.solved !== 'boolean' ||
           typeof item.bookmark !== 'boolean' || typeof item.note !== 'string' || item.note.length>100000) throw Error();
       clean[key] = {solved:item.solved, bookmark:item.bookmark, note:item.note};
     }
-    return clean;
+    if (!backup) return clean;
+    const work = data.version===2 ? store.validate(data.work,problems) : {};
+    return {clean,work};
   }
-  function encode() {
-    return JSON.stringify({format,version:1,savedAt:new Date().toISOString(),records});
+  function encode(backup=false) {
+    const data = {format,version:1,savedAt:new Date().toISOString(),records};
+    if (backup) {
+      data.version = 2;
+      data.work = store.entries();
+    }
+    return JSON.stringify(data);
   }
   function loadProgress() {
     try {
@@ -68,9 +80,14 @@
     } catch {
       warning = 'Changes are only in this tab. Export a JSON backup before leaving.';
     }
+    showWarning();
+  }
+  function showWarning() {
     const banner = find('#storage-warning');
-    banner.hidden = !warning;
-    banner.textContent = warning;
+    if (!banner) return;
+    const message = warning || store.warning();
+    banner.hidden = !message;
+    banner.textContent = message;
   }
   function update(id, change) {
     const entry = {solved:false,bookmark:false,note:'',...records[id],...change};
@@ -84,9 +101,9 @@
     for (const [id, item] of Object.entries(imported)) {
       const current = records[id];
       if (!current) { next[id] = item; continue; }
-      const notes = [current.note];
-      if (item.note && !current.note.split('\n\n— Imported note —\n\n').includes(item.note)) notes.push(item.note);
-      const note = notes.filter(Boolean).join('\n\n— Imported note —\n');
+      const separator = '\n\n— Imported note —\n\n';
+      const notes = unique([current.note,item.note].flatMap(note=>note.split(separator)));
+      const note = notes.filter(Boolean).join(separator);
       if (note.length>100000) throw Error();
       next[id] = {solved:current.solved || item.solved,bookmark:current.bookmark || item.bookmark,note};
     }
@@ -131,12 +148,13 @@
       '<select class="field" id="lc-level" aria-label="Difficulty"><option value="">All levels</option>'+
         '<option>Easy</option><option>Medium</option><option>Hard</option></select>'+
       '<select class="field" id="lc-status" aria-label="Progress and priority"><option value="">All problems</option>'+
-        '<option>Unsolved</option><option>Solved</option><option>Must</option><option>Bookmarked</option><option>With notes</option></select>'+
+        '<option>Unsolved</option><option>Solved</option><option>Must</option><option>Bookmarked</option><option>With notes</option><option>With sketches</option><option>With solutions</option><option>Revised</option></select>'+
       button('random','Random','shuffle','outline roll')+'</div>'+
       '<div id="patterns"></div><div class="study-tools">'+
       button('backup','Progress & backups','download')+zip+'</div>'+
       '<p class="local-copy">Tick problems as you solve them. Repeats share one check mark. Progress stays in this browser. Export a JSON backup to move it to another device.</p>';
     root.setAttribute('aria-busy','false');
+    showWarning();
     render();
   }
   const words = str => str.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -154,7 +172,10 @@
             if (level && problem.level!==level) return false;
             if (status==='Solved' && !data?.solved || status==='Unsolved' && data?.solved ||
                 status==='Must' && !must || status==='Bookmarked' && !data?.bookmark ||
-                status==='With notes' && !data?.note) return false;
+                status==='With notes' && !data?.note ||
+                status==='With sketches' && !store.get(id).lines?.length ||
+                status==='With solutions' && !store.get(id).code ||
+                status==='Revised' && !store.get(id).events?.some(e=>e.kind==='revision')) return false;
             if (num) return id===Number(num[1]);
             const text = words([id,problem.name,problem.keywords,part.name,group.name,note].join(' '));
             return terms.every(term=>text.includes(term));
@@ -169,15 +190,51 @@
     const id = item.id, problem = problems[id], data = records[id];
     const name = escape(problem.name);
     return '<div class="problem-line"><label class="tick"><input type="checkbox" data-solved="'+id+
-      '" aria-label="Solved '+id+' '+name+'" '+(data?.solved?'checked':'')+'></label>'+
-      '<div class="question"><a target="_blank" rel="noopener noreferrer" href="https://leetcode.com/problems/'+problem.slug+'/">'+
-      '<span class="lc-id">'+id+'.</span> '+name+' '+icon('arrow')+'</a>'+
+      '" title="Click to mark '+(data?.solved?'unsolved':'solved')+'" aria-label="Solved '+id+' '+name+'" '+(data?.solved?'checked':'')+'></label>'+
+      '<div class="question"><button class="desk-open" data-work="'+id+'" title="Open workspace" aria-label="Open workspace for '+id+' '+name+'">'+
+      '<span class="lc-id">'+id+'.</span> '+name+'</button> '+
+      '<a class="lc-out" target="_blank" rel="noopener noreferrer" href="https://leetcode.com/problems/'+problem.slug+
+      '/" title="Open on LeetCode" aria-label="Open '+id+' on LeetCode">'+icon('arrow')+'</a>'+
       '<div class="flags"><span class="difficulty '+problem.level+'">'+problem.level+'</span>'+
+        '<button data-work="'+id+'" class="desk-shortcut">'+icon('window')+'Workspace</button>'+
         (item.must?'<span class="priority">Must</span>':'')+(problem.premium?'<span>Premium</span>':'')+
         (item.note?'<span>'+escape(item.note)+'</span>':'')+'</div></div>'+
       '<button data-note="'+id+'" class="mini" aria-label="Notes for '+id+'" title="Personal notes" data-filled="'+!!data?.note+'">'+icon('pen')+'</button>'+
       '<button data-bookmark="'+id+'" class="mini" aria-label="Bookmark '+id+'" title="Bookmark" aria-pressed="'+!!data?.bookmark+'">'+
       icon('bookmark')+'</button></div>';
+  }
+  function launch(id, control) {
+    const group = control.closest('.pattern');
+    const key = group?.dataset.key;
+    const books = sheet ? [sheet] : sheets;
+    const parts = topic ? [topic] : books.flatMap(book=>book.topics);
+    const part = parts.find(t=>t.patterns.some(g=>key ? g.key===key : g.ids.includes(id))) ||
+      sheets.flatMap(book=>book.topics).find(t=>t.ids.includes(id));
+    recent = id;
+    try { localStorage.setItem(resumeKey,String(id)); } catch {}
+    const randomPick = modal.open;
+    if (randomPick) modal.close();
+    const y = control.getBoundingClientRect().top;
+    desk.open(id,problems[id],part?.name || '',{
+      read:()=>records[id]||{},
+      update:change=>update(id,change),
+      warning:()=>warning,
+      done:()=>{
+        if (!location.hash.startsWith('#dsa') || (!randomPick && !control.isConnected)) return;
+        render(true);
+        const target = key ? find('[data-key="'+key+'"] .desk-open[data-work="'+id+'"]') :
+          find(randomPick ? '[data-action=random]' : '.desk-start');
+        (target || find('#lc-search')).focus({preventScroll:true});
+        if (target && key) window.scrollBy({top:target.getBoundingClientRect().top-y,behavior:'instant'});
+      }
+    });
+  }
+  function startCard() {
+    const resume = Object.hasOwn(problems,recent);
+    const id = resume ? recent : sheets[0].ids.find(i=>!records[i]?.solved) || sheets[0].ids[0];
+    return '<button class="desk-start" data-work="'+id+'">'+icon('window')+
+      '<span><strong>'+(resume?'Resume workspace':'Open workspace')+'</strong>'+
+      '<small>'+id+'. '+escape(problems[id].name)+'</small></span>'+icon('arrow')+'</button>';
   }
   function groupHTML({book,part,group,items},open) {
     const skills = group.section==='C' && part.skills;
@@ -202,7 +259,7 @@
     // On longer practice pages the backup control stays near the top.
     if (sheet || filtered) find('#study-summary').append(backup);
     else find('.study-tools').prepend(backup);
-    if (!sheet && !filtered) { results.innerHTML=shelf(); return; }
+    if (!sheet && !filtered) { results.innerHTML=startCard()+shelf(); return; }
     const prior = new Map([...results.querySelectorAll('.pattern')].map(el=>[el.dataset.key,el.open]));
     let html = '';
     if (filtered) {
@@ -273,10 +330,10 @@
   }
   function backups() {
     show('Progress & backups',
-      '<p>Your check marks, bookmarks and personal notes are saved on this browser and site address. Make a backup before clearing browser data or changing sites.</p>'+
+      '<p>JSON includes your progress, notes, code, drawings, timer and history. These stay in this browser on this site. Make a backup before clearing browser data or changing sites.</p>'+
       '<div class="backup-actions">'+button('export','Export JSON','download','solid')+
       button('import','Import JSON',null,'outline')+'<input type="file" accept=".json,application/json" hidden></div>'+
-      '<p>Importing adds progress to this browser and keeps your existing work. Only import a backup you trust.</p>'+
+      '<p>Older JSON backups still work. Import combines progress, notes and history. Your current sketch, code, complexity fields and timer win if they differ.</p>'+
       '<p class="import-message" role="status"></p><hr><p>CSV includes your notes. The PNG summary only shows counts.</p>'+
       '<div class="backup-actions">'+button('csv','Spreadsheet (.csv)','download')+button('png','Progress card (.png)','download')+'</div>');
     const file=modal.querySelector('input');
@@ -286,12 +343,14 @@
       if (!selected) return;
       file.value='';
       try {
-        if (selected.size>32000000) throw Error();
-        const incoming=decode(await selected.text());
+        if (selected.size>128000000) throw Error();
+        const incoming=decode(await selected.text(),true);
         if (!modal.open || !file.isConnected) return;
-        merge(incoming);
+        merge(incoming.clean);
+        const conflicts = store.merge(incoming.work);
         render(true);
-        message.textContent=warning||'Backup merged. '+count(allIds)+' of '+allIds.length+' problems solved.';
+        message.textContent=warning||store.warning()||'Backup merged. '+count(allIds)+' of '+allIds.length+' problems solved.'+
+          (conflicts ? ' Kept '+conflicts+' differing local fields.' : '');
       } catch { message.textContent='Couldn’t read this DSA backup. Your progress hasn’t changed.'; }
     };
   }
@@ -351,7 +410,7 @@
     close:()=>modal.close(),
     again:()=>random(),
     revision:()=>random(true),
-    export:()=>saveFile('backup.json',new Blob([encode()],{type:'application/json'})),
+    export:()=>saveFile('backup.json',new Blob([encode(true)],{type:'application/json'})),
     import:()=>modal.querySelector('input[type=file]').click(),
     csv:spreadsheet, png:progressCard
   };
@@ -359,7 +418,8 @@
     const control=event.target.closest('button');
     if (!control) return;
     const {action,note,bookmark}=control.dataset;
-    if (action) commands[action]();
+    if (control.dataset.work) launch(Number(control.dataset.work),control);
+    else if (action) commands[action]();
     else if (note) notes(note);
     else if (bookmark) {
       const active=!records[bookmark]?.bookmark;
@@ -388,6 +448,9 @@
   function handleChange(event) {
     const id=event.target.dataset.solved;
     if (id) {
+      if (event.target.checked && !records[id]?.solved) {
+        store.record(id,{kind:'solved',at:Date.now()});
+      }
       update(id,{solved:event.target.checked});
       refresh(event.target,'solved',id);
     } else if (event.target.id==='pattern-jump') {
@@ -405,21 +468,25 @@
   }
   root.addEventListener('input',event=>{if(event.target.id==='lc-search')render()});
   window.addEventListener('storage',event=>{
-    if (sheets && (event.key===storageKey || event.key===null)) {
+    if (sheets && !loading && (event.key===storageKey || event.key===null)) {
       loadProgress();
-      if (find('#patterns')) render(true);
+      showWarning();
+      desk.showProgress();
+      if (find('#patterns') && !document.getElementById('desk').open) render(true);
     }
   });
+  window.addEventListener('desk-storage',showWarning);
   function route() {
+    if (document.getElementById('desk').open) document.getElementById('desk').close();
     if (modal.open) modal.close();
     const [view,s,t]=location.hash.slice(1).split('/');
     if (view!=='dsa') return;
+    if (loading) return;
     if (!sheets) {
-      if (loading) return;
       loading=true;
       const data=document.createElement('script');
       data.src='practice-data.js';
-      data.onload=()=>{setUp();route()};
+      data.onload=async()=>{await setUp();loading=false;route()};
       data.onerror=()=>{
         loading=false;
         root.setAttribute('aria-busy','false');

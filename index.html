@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="universe.css" />
     <link rel="stylesheet" href="practice.css" />
+    <link rel="stylesheet" href="workspace.css" />
     <script src="theme.js"></script>
     <script src="posts.js" defer></script>
     <script src="app.js" defer></script>
@@ -20,6 +21,9 @@
     <script src="atmosphere.js" defer></script>
     <script src="interactions.js" defer></script>
     <script src="sketch.js" defer></script>
+    <script src="study-store.js" defer></script>
+    <script src="workspace.js" defer></script>
+    <script src="focus-audio.js" defer></script>
     <script src="practice.js" defer></script>
   </head>
   <body>
@@ -707,7 +711,134 @@
         <div id="footer-socials" class="footer-socials"></div>
       </div>
     </footer>
+    <!-- Shared by all 698 problems. One instance keeps the board and timer lightweight. -->
+    <dialog id="desk" aria-labelledby="desk-title">
+      <header class="desk-bar">
+        <button id="desk-back" aria-label="Back to DSA Journey">
+          <span data-symbol="left"></span>DSA Journey
+        </button>
+        <span class="desk-path">/</span><strong>Workspace</strong>
+        <span id="desk-status" role="status"></span>
+        <button id="desk-theme" aria-label="Switch theme" title="Switch theme"></button>
+        <button id="desk-expand" aria-label="Expand workspace" title="Expand workspace"></button>
+        <button id="desk-close" aria-label="Close workspace" title="Close (Esc)" autofocus data-symbol="x"></button>
+      </header>
+      <div class="desk-intro">
+        <div class="summit" aria-hidden="true"><i></i><i></i></div>
+        <div class="desk-meta"><span id="desk-id"></span><span id="desk-level"></span><span id="desk-topic"></span></div>
+        <h2 id="desk-title"></h2>
+        <a id="desk-link" target="_blank" rel="noopener noreferrer">Open on LeetCode <span data-symbol="arrow"></span></a>
+      </div>
+      <div id="desk-warning" role="alert" hidden></div>
+      <div class="desk-panes">
+        <section class="desk-panel desk-board" aria-label="Problem sketchbook">
+          <header>
+            <span data-symbol="sketch"></span><strong>Sketchbook</strong>
+            <button id="desk-undo" aria-label="Undo" title="Undo" data-symbol="undo"></button>
+            <button id="desk-redo" aria-label="Redo" title="Redo" data-symbol="redo"></button>
+            <button id="desk-clear" aria-label="Clear sketch" title="Clear sketch (undoable)" data-symbol="trash"></button>
+            <button id="desk-png" aria-label="Download sketch" title="Download sketch" data-symbol="download"></button>
+          </header>
+          <div class="desk-grid">
+            <canvas width="1440" height="900" id="desk-canvas" aria-label="Draw a diagram with a pointer or touch"></canvas>
+            <div id="desk-hint"><span data-symbol="sketch"></span>Sketch your approach</div>
+          </div>
+          <div class="desk-palette" role="group" aria-label="Drawing tools">
+            <button data-tool="pen" data-symbol="pen" aria-label="Pen" title="Pen"></button>
+            <button data-tool="line" data-symbol="line" aria-label="Straight line" title="Straight line"></button>
+            <button data-tool="node" data-symbol="node" aria-label="Draw node" title="Tap to place a node"></button>
+            <button data-tool="eraser" data-symbol="eraser" aria-label="Eraser" title="Eraser"></button>
+            <span class="desk-divider"></span>
+            <button data-ink="0" aria-label="Ink" title="Ink"></button>
+            <button data-ink="1" aria-label="Accent" title="Accent"></button>
+            <button data-ink="2" aria-label="Blue" title="Blue"></button>
+            <button data-ink="3" aria-label="Green" title="Green"></button>
+          </div>
+        </section>
+        <section class="desk-panel desk-paper" aria-label="Problem notebook">
+          <header role="group" aria-label="Notebook views">
+            <button data-page-id="notes"><span data-symbol="book"></span>Notes</button>
+            <button data-page-id="solution"><span data-symbol="code"></span>Solution</button>
+            <button data-page-id="history"><span data-symbol="history"></span>History</button>
+          </header>
+          <div class="desk-page" id="desk-notes">
+            <div class="desk-format">
+              <button data-format="**" title="Bold" aria-label="Bold"><b>B</b></button>
+              <button data-format="*" title="Italic" aria-label="Italic"><i>I</i></button>
+              <button data-format="`" data-symbol="code" title="Inline code" aria-label="Inline code"></button>
+              <button data-format="- " data-symbol="list" title="List" aria-label="Bullet list"></button>
+              <button id="desk-preview-toggle" aria-pressed="false">Preview</button>
+            </div>
+            <textarea id="desk-note" maxlength="100000" aria-label="Personal notes" placeholder="What made it click?&#10;&#10;Jot down your intuition, edge cases or mistakes to revisit."></textarea>
+            <div id="desk-preview" class="prose" tabindex="0" hidden></div>
+            <div class="desk-complexity">
+              <label>Time<input maxlength="80" id="desk-time" placeholder="O(…)" spellcheck="false"></label>
+              <label>Space<input maxlength="80" id="desk-space" placeholder="O(…)" spellcheck="false"></label>
+            </div>
+          </div>
+          <div class="desk-page" id="desk-solution" hidden>
+            <div class="desk-format">
+              <select id="desk-lang" aria-label="Solution language">
+                <option>Java</option><option>Python</option><option>JavaScript</option>
+                <option>C++</option><option>C</option><option>TypeScript</option>
+                <option>Go</option><option>Rust</option><option>Other</option>
+              </select>
+              <button id="desk-copy">Copy code</button>
+            </div>
+            <textarea id="desk-code" maxlength="200000" aria-label="My solution" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Write or paste your solution here…"></textarea>
+            <small>Saved locally. Run and submit your code on LeetCode.</small>
+          </div>
+          <div class="desk-page" id="desk-history" hidden>
+            <div class="desk-format"><strong>Study history</strong><button id="desk-revise">+ Log revision</button></div>
+            <div id="desk-events" tabindex="0"></div>
+            <div class="history-actions" id="desk-actions">
+              <button id="desk-revert" hidden></button>
+              <button id="desk-erase">Clear history</button>
+            </div>
+            <div class="history-actions" id="desk-confirm" hidden>
+              <span>Clear this problem’s history?</span>
+              <button id="desk-keep">Cancel</button>
+              <button id="desk-yes">Clear</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer class="desk-foot">
+        <div class="desk-clock" role="group" aria-label="Focus timer">
+          <button id="desk-run" aria-label="Start focus timer"></button>
+          <span id="desk-countdown" role="timer"></span>
+          <select id="desk-duration" aria-label="Focus duration" title="Focus duration">
+            <option value="5">5 min</option><option value="15">15 min</option>
+            <option value="25" selected>25 min</option><option value="45">45 min</option><option value="60">60 min</option>
+          </select>
+          <button id="desk-reset" data-symbol="reset" aria-label="Reset timer" title="Reset timer"></button>
+          <button id="desk-audio" aria-label="Focus audio" aria-haspopup="dialog" title="Focus audio">
+            <span data-symbol="headphones"></span><span>Audio</span>
+          </button>
+        </div>
+        <span id="desk-feedback" role="status"></span>
+        <button id="desk-bookmark" aria-pressed="false"><span data-symbol="bookmark"></span><span>Bookmark</span></button>
+        <button id="desk-solved" aria-pressed="false"><span data-symbol="check"></span><span>Mark solved</span></button>
+      </footer>
+    </dialog>
     <dialog id="study-dialog" aria-labelledby="study-title"></dialog>
+    <dialog id="focus-dialog" aria-labelledby="focus-title">
+      <header>
+        <div class="summit" aria-hidden="true"><i></i><i></i></div>
+        <p class="eyebrow">Focus audio</p>
+        <h2 id="focus-title">Gentle rain</h2>
+        <button id="focus-close" aria-label="Close audio controls" autofocus></button>
+      </header>
+      <div class="focus-controls">
+        <button id="focus-play" aria-label="Play"></button>
+        <button id="focus-mute" aria-label="Mute"></button>
+        <input type="range" id="focus-volume" min="0" max="100" aria-label="Volume">
+        <output id="focus-level" for="focus-volume"></output>
+      </div>
+      <p id="focus-status" role="status"></p>
+      <div id="focus-options" role="group" aria-label="Choose a sound"></div>
+      <label class="focus-end"><input id="focus-end" type="checkbox"> Stop audio when the timer ends</label>
+    </dialog>
     <div id="toast" role="status"></div>
     <dialog class="search-dialog" id="search-dialog" aria-label="Site search">
       <div class="search-head">
