@@ -140,6 +140,7 @@ expand.addEventListener('click',()=>{
 
 // Motion preferences are shared with atmosphere.js. Default to system motion preferences.
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const worldLayer=document.querySelector('.world');
 let savedMotion;
 try { savedMotion=localStorage.getItem('universe-motion'); } catch {}
 let motion=savedMotion?savedMotion==='on':!reducedMotion.matches;
@@ -153,8 +154,8 @@ function updateMotion(){
 
   motionButton.title='Toggle ambient animations';
   if(!enabled){
-    document.documentElement.style.setProperty('--world-x','0px');
-    document.documentElement.style.setProperty('--world-y','0px');
+    worldLayer.style.setProperty('--world-x','0px');
+    worldLayer.style.setProperty('--world-y','0px');
   }
   window.dispatchEvent(new Event('universe-motion-change'));
 }
@@ -170,13 +171,13 @@ updateMotion();
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('tab-hidden',document.hidden));
 let pointerFrame=0;
 window.addEventListener('pointermove',event=>{
-  if(!motionEnabled()||document.hidden||event.pointerType==='touch')return;
+  if(!motionEnabled()||document.hidden||event.pointerType==='touch'||document.querySelector('dialog[open]'))return;
   if(pointerFrame)cancelAnimationFrame(pointerFrame);
   pointerFrame=requestAnimationFrame(()=>{
     pointerFrame=0;
     if(!motionEnabled()||document.hidden)return;
-    document.documentElement.style.setProperty('--world-x',((event.clientX/innerWidth-.5)*13)+'px');
-    document.documentElement.style.setProperty('--world-y',((event.clientY/innerHeight-.5)*11)+'px');
+    worldLayer.style.setProperty('--world-x',((event.clientX/innerWidth-.5)*13)+'px');
+    worldLayer.style.setProperty('--world-y',((event.clientY/innerHeight-.5)*11)+'px');
   });
 });
 // Search is local: it indexes the existing pages and verified profile links.
@@ -205,7 +206,7 @@ document.querySelector('#search-close').addEventListener('click',()=>dialog.clos
 dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
 searchInput.addEventListener('input',renderSearch);
 window.addEventListener('keydown',event=>{
-  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();dialog.open?dialog.close():openSearch()}
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(!dialog.open && document.querySelector('dialog[open]'))return;dialog.open?dialog.close():openSearch()}
 });
 searchInput.addEventListener('keydown',event=>{
   const entries=[...results.querySelectorAll('.search-result')];
@@ -263,3 +264,48 @@ terminalInput.addEventListener('keydown',event=>{
   if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(historyList.length,historyIndex+1);terminalInput.value=historyList[historyIndex]||''}
 });
 document.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{runCommand(button.dataset.command);terminalInput.focus()}));
+
+// Keep editor and study bundles off the homepage. Ordered classic scripts
+// preserve the same globals and still support a plain static file server.
+(() => {
+  const resources = new Map();
+  function load(file) {
+    if (resources.has(file)) return resources.get(file);
+    const css = file.endsWith('.css');
+    const node = document.createElement(css ? 'link' : 'script');
+    if (css) { node.rel='stylesheet'; node.href=file; }
+    else { node.async=false; node.src=file; }
+    const result = new Promise((resolve,reject)=>{
+      node.onload=resolve;
+      node.onerror=()=>{ resources.delete(file); node.remove(); reject(new Error(file)); };
+    });
+    resources.set(file,result);
+    document.head.append(node);
+    return result;
+  }
+  async function loadTools() {
+    const view=document.body.dataset.page;
+    try {
+      if(view==='sketch' || view==='dsa') {
+        await Promise.all([load('ink.js'),load('ink.css')]);
+      }
+      if(view==='sketch') await load('sketch.js');
+      if(view==='dsa') {
+        await Promise.all(['workspace.css','study-store.js','practice-data.js'].map(load));
+        await load('study-clock.js');
+        await load('workspace.js');
+        await Promise.all(['focus-audio.js','practice.js'].map(load));
+      }
+    } catch {
+      const box=document.getElementById(view);
+      if(box.querySelector('.load-retry'))return;
+      const retry=document.createElement('button');
+      retry.className='soft-link load-retry';
+      retry.textContent='Couldn’t load tools. Retry';
+      retry.onclick=()=>{retry.remove();loadTools();};
+      box.prepend(retry);
+    }
+  }
+  window.addEventListener('hashchange',loadTools);
+  loadTools();
+})();

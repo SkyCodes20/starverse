@@ -224,7 +224,7 @@ body.looking{height:100svh;overflow:hidden}
 [data-theme=dark] .burst{background:#ffe4a2;border-radius:100%;box-shadow:0 0 10px 2px #ff9d3f}
 [data-theme=dark] .burst svg{display:none}
 @media(max-aspect-ratio:6/5){
- .world-light:after{content:"";position:absolute;left:0;top:0;width:min(48vw,325px);height:45vh;background:url('assets/light.webp') no-repeat left top/auto 82vh;mask-image:linear-gradient(to right,black 50%,transparent),linear-gradient(to bottom,black 38%,transparent 88%);mask-composite:intersect}
+ [data-world=light] .landscape:after{content:"";position:absolute;left:0;top:0;width:min(48vw,325px);height:45vh;background:url('assets/light.webp') no-repeat left top/auto 82vh;mask-image:linear-gradient(to right,black 50%,transparent),linear-gradient(to bottom,black 38%,transparent 88%);mask-composite:intersect}
  .amber-dust{left:calc(70% + var(--dust-x)*.32)}
 }
 @media(min-width:1800px){.window{width:min(100%,860px)}.intro{padding-block:50px}.launcher .launch-tile{min-height:134px}}

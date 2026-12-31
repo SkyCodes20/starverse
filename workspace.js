@@ -5,7 +5,7 @@ window.studyDesk = (() => {
   const desk = document.getElementById('desk');
   const el = name => document.getElementById('desk-'+name);
   const each = (selector,fn) => desk.querySelectorAll(selector).forEach(fn);
-  let id, progress, clock, interval, messageTimer;
+  let id, progress, messageTimer;
   const data = () => store.get(id);
   const save = fields => store.save(id,fields);
   const paths = {
@@ -117,7 +117,7 @@ window.studyDesk = (() => {
   // Events record real actions only. Old check marks have no known date.
   // Undo only the affected entries. A timer can finish between edits.
   let edits = [];
-  const eventKey = e => e.kind+'-'+e.at;
+  const eventKey = e => e.kind+'-'+(e.started||e.at);
   function remember(change) {
     edits.push(change);
     if (edits.length > 30) edits.shift();
@@ -157,6 +157,12 @@ window.studyDesk = (() => {
     const list = el('events');
     list.replaceChildren();
     const events = data().events || [];
+    const sessions=events.filter(e=>e.kind==='focus');
+    const duration=e=>e.elapsed??(e.minutes*60000);
+    const total=sessions.reduce((sum,e)=>sum+duration(e),0);
+    el('total').textContent=sessions.length?
+      timer.format(total)+' studied · '+sessions.length+' session'+(sessions.length===1?'':'s')+
+      ' · Latest '+timer.format(duration(sessions[0])):'No focus time logged yet';
     el('erase').disabled = !events.length;
     el('revert').hidden = !edits.length;
     el('revert').textContent = edits.at(-1)?.added ? 'Undo revision' : 'Undo removal';
@@ -168,20 +174,29 @@ window.studyDesk = (() => {
       date.textContent = new Date(event.at).toLocaleString(undefined,{
         day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'
       });
-      const label = event.kind === 'focus' ? event.minutes+' min focus' :
+      const label = event.kind === 'focus' ? timer.format(duration(event))+' focus'+
+        (event.state==='paused'?' · Paused':event.state==='partial'?' · Partial':event.state==='running'?' · In progress':'') :
         event.kind === 'revision' ? 'Revised' : 'Marked solved';
       const remove = document.createElement('button');
       remove.innerHTML = icon('trash');
       remove.title = 'Remove entry';
       remove.setAttribute('aria-label','Remove '+label+' · '+date.textContent);
       remove.onclick = () => removeEntries([event]);
-      row.append(label,date,remove);
+      const description=document.createElement('span');
+      description.textContent=label;
+      if(event.kind==='solved' && (event.elapsed||event.time||event.space)){
+        const extra=document.createElement('small');
+        extra.textContent=[event.elapsed?timer.format(event.elapsed):'',event.time?'Time '+event.time:'',event.space?'Space '+event.space:''].filter(Boolean).join(' · ');
+        description.append(extra);
+      }
+      row.append(description,date,remove);
       list.append(row);
     }
   }
-  function log(kind,at=Date.now(),minutes) {
-    const event = {kind,at,minutes};
-    if (!store.record(id,event,kind==='focus' ? {clock} : {})) return false;
+  function log(kind,at=Date.now()) {
+    const event = {kind,at};
+    if(kind==='solved') Object.assign(event,{elapsed:timer.elapsed(id),time:data().time,space:data().space});
+    if(!store.record(id,event))return false;
     if (kind === 'revision') remember({added:event});
     historyList();
     return true;
@@ -191,152 +206,27 @@ window.studyDesk = (() => {
     el('events').scrollTop = 0;
   };
 
-  // Store a deadline so returning from LeetCode or reloading doesn't lose time.
-  function drawTime() {
-    const left = clock.end ? Math.max(0,clock.end-Date.now()) : clock.left;
-    if (clock.end && !left) {
-      const at = clock.end;
-      clock = {...clock,left:0,end:0};
-      clearInterval(interval);
-      log('focus',at,clock.minutes);
-      desk.dispatchEvent(new Event('focus-finished'));
-      feedback('Focus session complete');
-      timerControls();
-    }
-    const seconds = Math.ceil(left/1000);
-    el('countdown').textContent = [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
-    el('run').style.setProperty('--elapsed',(1-left/(clock.minutes*60000))*360+'deg');
-  }
-  function timerControls() {
-    const action = clock.end ? 'Pause' : clock.left && clock.left!==clock.minutes*60000 ? 'Resume' : 'Start';
-    el('run').innerHTML = icon(clock.end?'pause':'play');
-    el('run').title = action+' focus timer';
-    el('run').setAttribute('aria-label',el('run').title);
-    el('duration').value = clock.minutes;
-    el('duration').disabled = !!clock.end;
-  }
-  function setTimer(value, persist=true) {
-    clearInterval(interval);
-    clock = value;
-    if (persist) save({clock});
-    timerControls();
-    drawTime();
-    if (clock.end) interval = setInterval(drawTime,500);
-  }
-  el('run').onclick = () => {
-    drawTime();
-    const now = Date.now();
-    if (clock.end) setTimer({...clock,left:Math.max(0,clock.end-now),end:0});
-    else setTimer({...clock,end:now+(clock.left || clock.minutes*60000)});
-  };
-  el('duration').onchange = el('reset').onclick = () => {
-    const minutes = Number(el('duration').value);
-    setTimer({minutes,left:minutes*60000,end:0});
-  };
+  const timer=window.createStudyClock({desk,el,feedback,onHistory:owner=>{
+    if(desk.open && id===owner)historyList();
+  }});
 
-  // A line stores [tool, ink index, x1, y1, x2, y2, ...]. Integer coordinates
-  // keep backups small and make drawings independent of device size and theme.
-  const canvas = el('canvas'), ctx = canvas.getContext('2d');
-  const palette = ['--text','--accent','--sky','--leaf'];
-  let colors, lines, undo, redo, tool='pen', ink=0, stroke, pointer;
-  function choose(next,color) {
-    tool = next;
-    ink = color;
-    each('[data-tool]',b => b.setAttribute('aria-pressed',b.dataset.tool===tool));
-    each('[data-ink]',b => b.setAttribute('aria-pressed',Number(b.dataset.ink)===ink));
+  const board=Ink.board({
+    canvas:el('canvas'),bar:el('tools'),hint:el('hint'),undo:el('undo'),redo:el('redo'),
+    clear:el('clear'),png:el('png'),palette:['--text','--accent','--sky','--leaf'],
+    save:lines=>save({lines})
+  });
+  const finishStroke=()=>board.finish();
+  function color(index) {
+    board.color(index);
+    each('[data-ink]',b=>b.setAttribute('aria-pressed',Number(b.dataset.ink)===index));
   }
-  each('[data-tool]',b => b.onclick = () => choose(b.dataset.tool,ink));
-  each('[data-ink]',b => b.onclick = () => choose(tool==='eraser'?'pen':tool,Number(b.dataset.ink)));
-
-  function paint(line,start=4) {
-    const [kind,index,x,y] = line;
-    ctx.globalCompositeOperation = kind==='eraser'?'destination-out':'source-over';
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.lineWidth = kind==='eraser'?52:5;
-    ctx.strokeStyle = colors[index];
-    ctx.beginPath();
-    if (kind==='node') ctx.arc(x,y,51,0,2*Math.PI);
-    else {
-      ctx.moveTo(line[start-2],line[start-1]);
-      if (line.length===4) ctx.lineTo(x+.1,y);
-      for (let i=start;i<line.length;i+=2) ctx.lineTo(line[i],line[i+1]);
-    }
-    ctx.stroke();
-  }
-  function redraw() {
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    for (const line of lines) paint(line);
-    if (stroke) paint(stroke);
-    el('hint').hidden = !!lines.length || !!stroke;
-    el('undo').disabled = !undo.length && !lines.length;
-    el('redo').disabled = !redo.length;
-    el('clear').disabled = el('png').disabled = !lines.length;
-  }
-  function apply(next) {
-    lines = next;
-    save({lines});
-    redraw();
-  }
-  function changeBoard(next) {
-    undo.push(lines);
-    if (undo.length>100) undo.shift();
-    redo = [];
-    apply(next);
-  }
-  el('undo').onclick = () => { if (lines.length || undo.length) { redo.push(lines); apply(undo.pop() || lines.slice(0,-1)); } };
-  el('redo').onclick = () => { if (redo.length) { undo.push(lines); apply(redo.pop()); } };
-  el('clear').onclick = () => changeBoard([]);
-  el('png').onclick = () => {
-    const copy = document.createElement('canvas');
-    copy.width=canvas.width; copy.height=canvas.height;
-    const c=copy.getContext('2d');
-    c.fillStyle=getComputedStyle(desk).getPropertyValue('--paper');
-    c.fillRect(0,0,copy.width,copy.height);
-    c.drawImage(canvas,0,0);
-    const a = document.createElement('a');
-    a.download='starverse-'+id+'.png';
-    a.href=copy.toDataURL();
-    a.click();
-  };
-  function point(event) {
-    const r=canvas.getBoundingClientRect();
-    const fit=(v,max)=>Math.min(max,Math.max(0,Math.round(v*max)));
-    return [fit((event.clientX-r.left)/r.width,canvas.width),fit((event.clientY-r.top)/r.height,canvas.height)];
-  }
-  canvas.onpointerdown = e => {
-    if (stroke || e.button!==0) return;
-    pointer=e.pointerId;
-    canvas.setPointerCapture(pointer);
-    const pos=point(e);
-    stroke=[tool,ink,...pos];
-    if (tool==='line') stroke.push(...pos);
-    redraw();
-  };
-  canvas.onpointermove = e => {
-    if (!stroke || e.pointerId!==pointer) return;
-    const [x,y] = point(e);
-    if (stroke[0]==='line' || stroke[0]==='node') {
-      stroke[stroke.length-2]=x; stroke[stroke.length-1]=y;
-      redraw();
-    } else if (Math.hypot(x-stroke.at(-2),y-stroke.at(-1))>=2) {
-      stroke.push(x,y);
-      paint(stroke,stroke.length-2);
-    }
-  };
-  function finishStroke(e) {
-    if (!stroke || (e && e.pointerId!==pointer)) return;
-    const next=[...lines,stroke];
-    stroke=null;
-    changeBoard(next);
-  }
-  canvas.onpointerup = e => { canvas.onpointermove(e); finishStroke(e); };
-  canvas.onlostpointercapture = canvas.onpointercancel = finishStroke;
+  each('[data-ink]',b=>b.onclick=()=>color(Number(b.dataset.ink)));
   desk.onkeydown = e => {
     if (e.ctrlKey || e.metaKey) {
-      if (e.key.toLowerCase()==='k') e.stopPropagation();
-      if (e.key.toLowerCase()==='z' && !e.target.matches('input,textarea,select')) {
+      if (e.key.toLowerCase()==='k') { e.stopPropagation(); e.preventDefault(); pickerOpen(); }
+      if (['z','y'].includes(e.key.toLowerCase()) && !e.target.matches('input,textarea,select')) {
         e.preventDefault();
-        el(e.shiftKey?'redo':'undo').click();
+        el(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo').click();
       }
     }
   };
@@ -344,9 +234,7 @@ window.studyDesk = (() => {
   function theme() {
     if (!desk.open) return;
     el('theme').innerHTML=icon(window.universeTheme.get()==='dark'?'sun':'moon');
-    const css=getComputedStyle(desk);
-    colors=palette.map(key=>css.getPropertyValue(key).trim());
-    redraw();
+    board.refresh();
   }
   window.addEventListener('universe-theme-change',theme);
   el('theme').onclick = () => document.getElementById('theme-toggle').click();
@@ -359,7 +247,9 @@ window.studyDesk = (() => {
   el('expand').onclick = () => expand(!desk.classList.contains('wide'));
   el('back').onclick = el('close').onclick = () => desk.close();
   desk.addEventListener('close',()=>{
-    clearInterval(interval);
+    for(const dialog of [el('picker'),document.getElementById('clock-dialog'),document.getElementById('ink-dialog')]){
+      if(dialog.open)dialog.close('cancel');
+    }
     finishStroke();
     progress.done();
   });
@@ -372,17 +262,18 @@ window.studyDesk = (() => {
       const value=item[key] || (key==='lang'?'Java':'');
       if (el(key).value!==value) el(key).value=value;
     }
-    lines=item.lines||[];
-    undo=[];
-    redo=[];
-    stroke=null;
-    setTimer(item.clock || {minutes:25,left:1500000,end:0},false);
+    board.load(item.lines||[]);
+    timer.attach(id);
     historyList();
     theme();
   }
-  window.addEventListener('desk-sync',e=>{ if (desk.open && id===e.detail) restore(); });
+  window.addEventListener('desk-sync',e=>{
+    if(desk.open && id===e.detail) restore();
+  });
 
   function open(problemId,problem,topic,callbacks) {
+    const switching=desk.open;
+    if(switching) finishStroke();
     id=Number(problemId);
     progress=callbacks;
     el('id').textContent='LC '+id;
@@ -394,9 +285,13 @@ window.studyDesk = (() => {
     el('feedback').textContent='';
     preview(false);
     page('notes');
-    choose('pen',0);
-    expand(false);
-    desk.showModal();
+    color(0);
+    el('tools').querySelector('[data-tool=pen]').click();
+    if (!switching) {
+      expand(false);
+      desk.showModal();
+    }
+    updateArrows();
     desk.scrollTop=0;
     restore();
     showProgress();
@@ -405,5 +300,122 @@ window.studyDesk = (() => {
       el(key).scrollTop=0;
     }
   }
-  return {open,showProgress};
+  // Previous and next always follow sheet order, independent of search filters.
+  const picker=el('picker'), query=el('query'), results=el('results');
+  const filters=['sheet','difficulty','filter'].map(el);
+  let position, found, limit;
+  function updateArrows() {
+    position=progress.catalog.findIndex(p=>p.id===id);
+    el('prev').disabled=position<=0;
+    el('next').disabled=position<0 || position===progress.catalog.length-1;
+  }
+  function switchTo(item,topic=item.topics[0]) {
+    if(picker.open) picker.close();
+    if(item.id===id) return;
+    finishStroke();
+    progress.select(item.id);
+    open(item.id,item,topic.name,progress);
+    el('switch').focus({preventScroll:true});
+    feedback('Opened LC '+item.id);
+  }
+  el('prev').onclick=()=>switchTo(progress.catalog[position-1]);
+  el('next').onclick=()=>switchTo(progress.catalog[position+1]);
+  function pickerOpen() {
+    if(picker.open || document.getElementById('focus-dialog').open) return;
+    if(el('sheet').length===1) {
+      for(const book of progress.sheets) el('sheet').add(new Option(book.num+' · '+book.name,book.num));
+    }
+    query.value='';
+    filters.forEach(f=>f.value='');
+    picker.showModal();
+    search();
+    query.focus();
+  }
+  el('switch').onclick=pickerOpen;
+  el('cancel').onclick=()=>picker.close();
+  picker.onclick=e=>{
+    if(e.target!==picker) return;
+    const r=picker.getBoundingClientRect();
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) picker.close();
+  };
+  picker.onkeydown=e=>{
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){
+      e.preventDefault();e.stopPropagation();picker.close();
+    }
+  };
+  el('clear-filters').onclick=()=>{
+    query.value='';
+    filters.forEach(f=>f.value='');
+    search();
+    query.focus();
+  };
+  function search() {
+    const [sheet,level,status]=filters.map(f=>f.value);
+    const text=query.value.trim().toLowerCase().replace(/^(?:lc\s*|#)(?=\d)/,'');
+    const words=text.split(/\s+/);
+    found=[];
+    for(const problem of progress.catalog) {
+      const state=problem.read();
+      if(level && level!==problem.level) continue;
+      if(status && (status==='todo' ? state.solved : !state[status])) continue;
+      const topic=problem.topics.find(t=>{
+        if(sheet && Number(sheet)!==t.sheet) return false;
+        const haystack=[problem.id,problem.name,t.name,t.pattern].join(' ').toLowerCase();
+        return words.every(word=>haystack.includes(word));
+      });
+      if(!topic) continue;
+      const match={problem,topic,state};
+      if(String(problem.id)===text || problem.name.toLowerCase()===text) found.unshift(match);
+      else found.push(match);
+    }
+    el('count').textContent=found.length+(found.length===1?' problem':' problems');
+    results.replaceChildren();
+    results.scrollTop=0;
+    limit=0;
+    appendRows();
+    if(!found.length) results.textContent='No matches. Try another number or clear the filters.';
+  }
+  function appendRows() {
+    const batch=found.slice(limit,limit+40);
+    for(const {problem,topic,state} of batch) {
+      const button=document.createElement('button');
+      const label=document.createElement('span');
+      label.textContent=problem.id+'. '+problem.name;
+      const sub=document.createElement('small');
+      sub.textContent=[topic.name,problem.level,state.solved?'Solved':'',state.bookmark?'Bookmarked':''].filter(Boolean).join(' · ');
+      label.append(sub);
+      button.append(label);
+      if(problem.id===id) {
+        button.setAttribute('aria-current','true');
+        button.append('Open');
+      }
+      button.onclick=()=>switchTo(problem,topic);
+      results.append(button);
+    }
+    limit+=batch.length;
+    if(limit<found.length) {
+      const more=document.createElement('button');
+      more.textContent='Show more';
+      more.onclick=()=>{
+        const first=limit;
+        more.remove(); appendRows();
+        results.children[first].focus();
+      };
+      results.append(more);
+    }
+  }
+  filters.forEach(f=>f.onchange=search);
+  query.oninput=search;
+  query.onkeydown=e=>{
+    if(e.isComposing) return;
+    if(e.key==='Enter') results.firstElementChild?.click();
+    if(e.key==='ArrowDown'){e.preventDefault();results.firstElementChild?.focus();}
+  };
+  results.onkeydown=e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      (e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling||query)?.focus();
+    }
+  };
+  return {open,showProgress,ready:timer.recover};
 })();

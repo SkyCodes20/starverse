@@ -13,6 +13,38 @@ window.studyStore = (() => {
     ? 'Some workspace data can’t be saved in this browser. Export JSON before leaving.' : '';
   const saving = () => pending.size > 0;
 
+  // Keep the database readable if an older copy of STARVERSE reopens it.
+  // IndexedDB preserves shared references: if an old tab replaces a path,
+  // discard only that path's extra shape metadata on the next read.
+  function pack(item) {
+    if(!item.lines?.some(line=>!Array.isArray(line)))return item;
+    const details=[];
+    const lines=item.lines.map((mark,index)=>{
+      if(Array.isArray(mark))return mark;
+      const {points,type,ink,...style}=mark;
+      const [x,y,u,v]=points;
+      let path;
+      if(type==='box')path=['pen',ink,x,y,u,y,u,v,x,v,x,y];
+      else if(type==='text')path=['pen',ink,x,y];
+      else path=[type==='arrow'?'line':type,ink,...points];
+      details[index]={path,type,...style};
+      return path;
+    });
+    return {...item,lines,details};
+  }
+  function unpack(item) {
+    if(!item.details)return item;
+    const {details,lines,...fields}=item;
+    fields.lines=lines.map((line,index)=>{
+      const info=details[index];
+      if(!info || info.path!==line)return line;
+      const {path,type,...style}=info;
+      const points=type==='box'?[line[2],line[3],line[6],line[7]]:line.slice(2);
+      return {type,points,ink:line[1],...style};
+    });
+    return fields;
+  }
+
   function open() {
     return new Promise(resolve => {
       function fail() {
@@ -33,7 +65,7 @@ window.studyStore = (() => {
           read.onsuccess = () => {
             const cursor = read.result;
             if (cursor) {
-              work.set(cursor.key, cursor.value);
+              work.set(cursor.key, unpack(cursor.value));
               cursor.continue();
             } else resolve();
           };
@@ -41,7 +73,7 @@ window.studyStore = (() => {
             channel = new BroadcastChannel('starverse-notebook');
             channel.onmessage = ({data}) => {
               if (!pending.has(data.id) && !unsaved.has(data.id)) {
-                work.set(data.id, data.value);
+                work.set(data.id, unpack(data.value));
                 window.dispatchEvent(new CustomEvent('desk-sync',{detail:data.id}));
               }
             };
@@ -57,12 +89,13 @@ window.studyStore = (() => {
     const value = {...get(id), ...fields};
     work.set(id,value);
     pending.set(id,value);
+    const stored=pack(value);
     function finish(ok) {
       if (pending.get(id) !== value) return;
       pending.delete(id);
       if (ok) {
         unsaved.delete(id);
-        channel?.postMessage({id,value});
+        channel?.postMessage({id,value:stored});
       } else unsaved.add(id);
       changed();
     }
@@ -70,7 +103,7 @@ window.studyStore = (() => {
       const tx = db.transaction('problems','readwrite');
       tx.oncomplete = () => finish(true);
       tx.onabort = () => finish(false);
-      tx.objectStore('problems').put(value,id);
+      tx.objectStore('problems').put(stored,id);
     } catch { finish(false); }
     changed();
   }
@@ -107,33 +140,38 @@ window.studyStore = (() => {
         copy[key] = item[key];
       }
       if (copy.lang) check([...document.querySelector('#desk-lang').options].some(o=>o.value===copy.lang));
-      if (item.lines !== undefined) {
-        check(Array.isArray(item.lines));
-        for (const line of item.lines) {
-          check(Array.isArray(line) && line.length >= 4 && line.length % 2 === 0);
-          const [tool,color] = line;
-          check(['pen','line','node','eraser'].includes(tool) && [0,1,2,3].includes(color));
-          check(tool !== 'line' || line.length === 6);
-          check(tool !== 'node' || line.length === 4);
-          for (let i=2;i<line.length;i++) {
-            check(Number.isInteger(line[i]) && line[i]>=0 && line[i]<=(i%2 ? 900 : 1440));
-          }
-        }
-        copy.lines = item.lines;
-      }
+      if (item.lines !== undefined) copy.lines=Ink.validate(item.lines);
       if (item.events !== undefined) {
         check(Array.isArray(item.events));
         copy.events = item.events.map(event => {
           check(object(event) && stamp(event.at) && ['revision','solved','focus'].includes(event.kind));
-          if (event.kind === 'focus') check([5,15,25,45,60].includes(event.minutes));
-          return {at:event.at,kind:event.kind,minutes:event.minutes};
+          const entry={at:event.at,kind:event.kind};
+          if(event.kind==='focus') {
+            check(Number.isInteger(event.minutes)&&event.minutes>=1&&event.minutes<=180);
+            entry.minutes=event.minutes;
+            if(event.state!==undefined) {
+              check(['complete','paused','partial','running'].includes(event.state));
+              entry.state=event.state;
+            }
+          }
+          if(event.started!==undefined){check(stamp(event.started));entry.started=event.started;}
+          if(event.elapsed!==undefined){
+            check(Number.isInteger(event.elapsed)&&event.elapsed>=0&&event.elapsed<=(event.minutes||180)*60000);
+            entry.elapsed=event.elapsed;
+          }
+          for(const key of ['time','space']) if(event[key]!==undefined){
+            check(typeof event[key]==='string'&&event[key].length<=80); entry[key]=event[key];
+          }
+          return entry;
         });
       }
       if (item.clock !== undefined) {
-        const {minutes,left,end} = item.clock;
-        check([5,15,25,45,60].includes(minutes) && Number.isInteger(left) && left>=0 && left<=minutes*60000);
+        const {minutes,left,end,phase,started} = item.clock;
+        check(Number.isInteger(minutes)&&minutes>=1&&minutes<=180&&Number.isInteger(left)&&left>=0&&left<=minutes*60000);
         check(end === 0 || stamp(end) && end<=Date.now()+86400000);
-        copy.clock = {minutes,left,end};
+        check(!phase||['focus','short','long'].includes(phase));
+        check(!started||stamp(started));
+        copy.clock={minutes,left,end,phase:phase||'focus',started:started||0};
       }
       clean[id] = copy;
     }
@@ -154,7 +192,7 @@ window.studyStore = (() => {
         } else if (JSON.stringify(local[key]) !== JSON.stringify(item[key])) conflicts++;
       }
       const log = new Map();
-      for (const e of [...item.events||[],...local.events||[]]) log.set(e.kind+'-'+e.at,e);
+      for (const e of [...item.events||[],...local.events||[]]) log.set(e.kind+'-'+(e.started||e.at),e);
       next.events = [...log.values()].sort((a,b)=>b.at-a.at);
       save(id,next);
     }

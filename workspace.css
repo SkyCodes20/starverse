@@ -248,3 +248,42 @@ html:has(#desk[open]),body:has(#desk[open]) {overflow:hidden}
   #focus-dialog[open],#focus-dialog *,#desk-audio[data-state] svg {animation:none}
 }
 .motion-off #focus-dialog[open],.motion-off #focus-dialog * {animation:none}
+
+/* Switch without dismissing the workspace or restarting the sound engine. */
+.problem-nav {display:flex;align-items:center;border:1px solid var(--line);border-radius:9px}
+#desk-next svg {transform:rotate(180deg)}
+#desk #desk-switch {color:var(--text);font-weight:500}
+.timer-label {display:grid;text-align:center}
+#desk-owner {font: .68rem var(--mono);color:var(--accent)}
+#desk-picker {width:min(92vw,570px)}
+#desk-query {width:100%;font-size:1rem;margin:20px 0 10px;padding:12px}
+.problem-filters {display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}
+.problem-filters select {min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 4px;font-size:.85rem}
+.problem-summary,#desk-results button {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.problem-summary {margin:16px 0 7px}
+#desk-clear-filters {font-size:.85rem;color:var(--accent)}
+#desk-results {height:min(390px,43dvh);overflow:auto;overscroll-behavior:contain;font-size:.94rem}
+#desk-results button {text-align:left;width:100%;border-top:1px solid var(--line);padding:12px 10px;line-height:1.4}
+#desk-results button:is(:hover,:focus-visible,[aria-current]) {background:var(--tile-hover);color:var(--accent);outline-offset:-2px}
+#desk-results small {display:block;font-size:.78rem;margin-top:3px}
+@media(max-width:560px) {
+  #desk-back {font-size:0}
+  #desk #desk-back {gap:0}
+  .desk-path {display:none}
+  .problem-filters {grid-template-columns:1fr 1fr}
+  #desk-sheet {grid-column:1/-1}
+  #desk-picker {max-height:94dvh}
+  #desk-switch span {display:none}
+}
+@media(max-width:355px) {
+  #desk .desk-bar button {min-width:30px;padding:4px}
+  .desk-clock {gap:5px}
+}
+#desk-results {scroll-padding:3px}
+#desk-results button {padding-right:16px}
+#desk-results button span {overflow-wrap:anywhere}
+@media(max-width:420px) {
+  #desk-query {font-size:1rem;padding:10px 8px}
+  #desk-query::placeholder {font-size:.78rem}
+  .problem-filters select {font-size:1rem}
+}

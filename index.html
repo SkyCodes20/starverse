@@ -13,24 +13,21 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="universe.css" />
     <link rel="stylesheet" href="practice.css" />
-    <link rel="stylesheet" href="workspace.css" />
+    <link rel="stylesheet" href="worlds.css" />
     <script src="theme.js"></script>
     <script src="posts.js" defer></script>
     <script src="app.js" defer></script>
     <script src="journal.js" defer></script>
     <script src="atmosphere.js" defer></script>
     <script src="interactions.js" defer></script>
-    <script src="sketch.js" defer></script>
-    <script src="study-store.js" defer></script>
-    <script src="workspace.js" defer></script>
-    <script src="focus-audio.js" defer></script>
-    <script src="practice.js" defer></script>
+    <script src="worlds.js" defer></script>
   </head>
   <body>
     <!-- Both artworks occupy the same fixed layer, so toggling causes no layout shift. -->
     <div class="world" aria-hidden="true">
-      <div class="world-image world-light"></div>
-      <div class="world-image world-dark"></div>
+      <div class="world-image landscape"></div>
+      <div class="world-image previous"></div>
+      <div class="weather"></div>
       <div class="world-shade"></div>
       <div class="atmosphere" id="atmosphere">
         <div class="scene-frame" id="scene-frame">
@@ -73,6 +70,11 @@
           title="Search (Ctrl or Command + K)"
         >
           <span data-icon="search"></span><kbd>⌘ K</kbd>
+        </button>
+        <button class="icon-button" id="world-open" aria-label="Choose a world" title="Choose a world" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.6"/><path d="M4.5 10C-6 20 6 19 14 15s12-10 5-9M17 2v4m-2-2h4"/>
+          </svg>
         </button>
         <button
           class="theme-switch"
@@ -415,6 +417,7 @@
                 data-icon="trash"
               ></button>
             </div>
+            <div id="pad-tools" class="ink-tools" role="group" aria-label="Drawing tools"></div>
             <div class="paper">
               <canvas
                 id="pad"
@@ -435,6 +438,10 @@
                 aria-label="Brush width"
               />
               <button class="solid" id="save-drawing">Save PNG</button>
+            </div>
+            <div class="ink-info">
+              <span id="pad-status" role="status">Opening drawing…</span>
+              <a class="soft-link" href="#dsa/backups">Progress &amp; backups</a>
             </div>
           </section>
           <section class="view" id="about" data-title="About me" hidden>
@@ -711,13 +718,47 @@
         <div id="footer-socials" class="footer-socials"></div>
       </div>
     </footer>
+    <dialog id="world-picker" class="picker" aria-labelledby="world-heading">
+      <header><h2 id="world-heading">Choose a world<span>.</span></h2>
+        <button class="icon-button" aria-label="Close worlds" data-icon="x" autofocus></button>
+      </header>
+      <p>The sun and moon switch between your last light and dark worlds.</p>
+      <div id="world-options"></div>
+      <small role="status"></small>
+    </dialog>
     <!-- Shared by all 698 problems. One instance keeps the board and timer lightweight. -->
+    <dialog id="desk-picker" class="picker" aria-labelledby="picker-title">
+      <header>
+        <h2 id="picker-title">Switch problem<span>.</span></h2>
+        <button class="icon-button" id="desk-cancel" aria-label="Close problem search" data-icon="x"></button>
+      </header>
+      <input id="desk-query" class="field" type="search" placeholder="Search by number, title, topic or pattern" aria-label="Find a problem" autofocus>
+      <div class="problem-filters">
+        <select id="desk-sheet" aria-label="Practice sheet"><option value="">All sheets</option></select>
+        <select id="desk-difficulty" aria-label="Problem difficulty">
+          <option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
+        </select>
+        <select id="desk-filter" aria-label="Problem status">
+          <option value="">All progress</option><option value="bookmark">Bookmarked</option>
+          <option value="solved">Solved</option><option value="todo">Unsolved</option>
+        </select>
+      </div>
+      <div class="problem-summary"><small id="desk-count" role="status"></small><button id="desk-clear-filters">Clear filters</button></div>
+      <div id="desk-results"></div>
+    </dialog>
     <dialog id="desk" aria-labelledby="desk-title">
       <header class="desk-bar">
         <button id="desk-back" aria-label="Back to DSA Journey">
           <span data-symbol="left"></span>DSA Journey
         </button>
-        <span class="desk-path">/</span><strong>Workspace</strong>
+        <span class="desk-path">/</span>
+        <div class="problem-nav">
+          <button id="desk-prev" aria-label="Previous problem" title="Previous problem" data-symbol="left"></button>
+          <button id="desk-switch" aria-haspopup="dialog" title="Switch problem (⌘ K or Ctrl K)">
+            <span data-symbol="list"></span>Problems
+          </button>
+          <button id="desk-next" aria-label="Next problem" title="Next problem" data-symbol="left"></button>
+        </div>
         <span id="desk-status" role="status"></span>
         <button id="desk-theme" aria-label="Switch theme" title="Switch theme"></button>
         <button id="desk-expand" aria-label="Expand workspace" title="Expand workspace"></button>
@@ -744,10 +785,7 @@
             <div id="desk-hint"><span data-symbol="sketch"></span>Sketch your approach</div>
           </div>
           <div class="desk-palette" role="group" aria-label="Drawing tools">
-            <button data-tool="pen" data-symbol="pen" aria-label="Pen" title="Pen"></button>
-            <button data-tool="line" data-symbol="line" aria-label="Straight line" title="Straight line"></button>
-            <button data-tool="node" data-symbol="node" aria-label="Draw node" title="Tap to place a node"></button>
-            <button data-tool="eraser" data-symbol="eraser" aria-label="Eraser" title="Eraser"></button>
+            <div id="desk-tools" class="ink-tools" role="group" aria-label="Sketch tools"></div>
             <span class="desk-divider"></span>
             <button data-ink="0" aria-label="Ink" title="Ink"></button>
             <button data-ink="1" aria-label="Accent" title="Accent"></button>
@@ -790,6 +828,7 @@
           </div>
           <div class="desk-page" id="desk-history" hidden>
             <div class="desk-format"><strong>Study history</strong><button id="desk-revise">+ Log revision</button></div>
+            <div id="desk-total" class="study-time"></div>
             <div id="desk-events" tabindex="0"></div>
             <div class="history-actions" id="desk-actions">
               <button id="desk-revert" hidden></button>
@@ -806,12 +845,15 @@
       <footer class="desk-foot">
         <div class="desk-clock" role="group" aria-label="Focus timer">
           <button id="desk-run" aria-label="Start focus timer"></button>
-          <span id="desk-countdown" role="timer"></span>
+          <div class="timer-label"><span id="desk-countdown" role="timer"></span><small id="desk-owner" hidden></small></div>
           <select id="desk-duration" aria-label="Focus duration" title="Focus duration">
             <option value="5">5 min</option><option value="15">15 min</option>
             <option value="25" selected>25 min</option><option value="45">45 min</option><option value="60">60 min</option>
           </select>
           <button id="desk-reset" data-symbol="reset" aria-label="Reset timer" title="Reset timer"></button>
+          <button id="desk-settings" aria-haspopup="dialog" aria-label="Timer settings and breaks" title="Timer settings and breaks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+          </button>
           <button id="desk-audio" aria-label="Focus audio" aria-haspopup="dialog" title="Focus audio">
             <span data-symbol="headphones"></span><span>Audio</span>
           </button>
@@ -820,6 +862,37 @@
         <button id="desk-bookmark" aria-pressed="false"><span data-symbol="bookmark"></span><span>Bookmark</span></button>
         <button id="desk-solved" aria-pressed="false"><span data-symbol="check"></span><span>Mark solved</span></button>
       </footer>
+    </dialog>
+    <dialog id="ink-dialog" class="picker">
+      <form method="dialog">
+        <h2 id="ink-heading">Add text</h2>
+        <input id="ink-label" class="field" aria-label="Text" maxlength="80" placeholder="Label this sketch">
+        <div class="ink-actions">
+          <button class="outline" value="cancel" type="button">Cancel</button>
+          <button class="solid" value="apply" id="ink-apply">Add text</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="clock-dialog" class="picker" aria-labelledby="timer-heading">
+      <form id="timer-form">
+        <header><h2 id="timer-heading">Focus timer<span>.</span></h2>
+          <button type="button" class="icon-button" aria-label="Close timer settings" data-icon="x"></button>
+        </header>
+        <label class="mode-row">Mode<select id="timer-mode" class="field">
+          <option value="simple">Simple timer</option><option value="pomo">Pomodoro</option>
+        </select></label>
+        <label class="mode-row">Focus minutes<input id="timer-focus" class="field" type="number" min="1" max="180" required></label>
+        <div id="timer-cycle" hidden>
+          <label class="mode-row">Short break (min)<input id="timer-short" class="field" type="number" min="1" max="60" required></label>
+          <label class="mode-row">Long break (min)<input id="timer-long" class="field" type="number" min="1" max="60" required></label>
+          <label class="mode-row">Focus rounds before a long break<input id="timer-rounds" class="field" type="number" min="1" max="12" required></label>
+          <label class="mode-row">Auto-start next phase<input id="timer-auto" type="checkbox"></label>
+        </div>
+        <label class="mode-row">Completion chime<input id="timer-chime" type="checkbox"></label>
+        <p id="timer-info"></p>
+        <div class="ink-actions"><button id="timer-skip" class="outline" type="button" hidden>Skip break</button>
+          <button class="solid" id="timer-save">Save settings</button></div>
+      </form>
     </dialog>
     <dialog id="study-dialog" aria-labelledby="study-title"></dialog>
     <dialog id="focus-dialog" aria-labelledby="focus-title">

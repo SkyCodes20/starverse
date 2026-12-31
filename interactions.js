@@ -54,7 +54,8 @@
       const particle=document.createElement('span');
       particle.className='burst';particle.setAttribute('aria-hidden','true');
       const source=leaves[i%leaves.length];
-      if(!night())particle.append(source.firstElementChild.cloneNode(true));
+      if(document.documentElement.hasAttribute('data-custom')) particle.classList.add('world-spark');
+      else if(!night())particle.append(source.firstElementChild.cloneNode(true));
       const width=night()?3+Math.random()*4:10+Math.random()*15;
       Object.assign(particle.style,{top:y+'px',left:x+'px',color:source.style.color,width:width+'px'});
       document.body.append(particle);
@@ -70,6 +71,7 @@
   }
   function positionLamp(){
     if(vista.hidden)return;
+    if(document.documentElement.hasAttribute('data-custom')) {lamp.hidden=true;return;}
     const r=frame.getBoundingClientRect();
     const x=r.x+r.width*(night()?.2:.071),y=r.y+r.height*(night()?.56:.79);
     lamp.hidden=x<15||x>innerWidth-15||y>innerHeight-28;
@@ -94,6 +96,7 @@
     stage.focus({preventScroll:true});
   }
   function change(){
+    measure();
     document.body.classList.remove('lights-dim');
     $('wind').lastElementChild.textContent=night()?'Fireflies':'Stir the wind';positionLamp();
   }
@@ -109,7 +112,7 @@
     if(e.target.closest('a[href^="#"]'))restore();
     if(e.target===stage)scatter(e.clientX,e.clientY);
   });
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('search-dialog').open)restore()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))restore()});
   new ResizeObserver(positionLamp).observe(frame);
   window.addEventListener('resize',()=>requestAnimationFrame(positionLamp));
   window.addEventListener('universe-theme-change',change);

@@ -30,10 +30,8 @@ button {border:0;background:none}
 [hidden] {display:none!important}
 .world {position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg)}
 .world-image {position:absolute;inset:-1.5%;background-size:cover;background-position:center;transition:opacity .55s ease;transform:translate3d(var(--world-x,0px),var(--world-y,0px),0) scale(1.02)}
-.world-light {background-image:url('assets/light.webp');opacity:1}
-.world-dark {background-image:url('assets/dark.webp');opacity:0}
-[data-theme="dark"] .world-light {opacity:0}
-[data-theme="dark"] .world-dark {opacity:1}
+.landscape {background-image:var(--landscape)}
+.previous {opacity:0}
 .world-shade {position:absolute;inset:0;background:linear-gradient(0deg,rgba(30,20,10,.12),transparent 28%);transition:background .35s}
 [data-theme="dark"] .world-shade {background:linear-gradient(0deg,rgba(0,0,0,.35),transparent 30%,rgba(0,0,0,.08))}
 .atmosphere {position:absolute;inset:0;overflow:hidden}
@@ -103,7 +101,7 @@ h1,h2,h3 {font-family:var(--serif);font-weight:400;line-height:1.08;margin:0;let
 .section-heading {margin-bottom:22px}.section-heading h2 {font-size:clamp(34px,5vw,50px)}.section-heading p:not(.eyebrow){color:var(--muted);margin:12px 0 0}
 .about-grid {display:grid;grid-template-columns:1.45fr 1fr;gap:25px;align-items:stretch}.about-grid p{margin:0 0 13px;color:var(--text);font-size:15px}
 .about-art {position:relative;min-height:200px;overflow:hidden;border-radius:9px;border:1px solid var(--line)}
-.about-art span {position:absolute;inset:0;background-size:cover;background-position:right center;transition:opacity .5s}.about-art-light{background-image:url('assets/light.webp')}.about-art-dark{background-image:url('assets/dark.webp');opacity:0}
+.about-art span {position:absolute;inset:0;background-size:cover;background-position:right center;transition:opacity .5s}.about-art span{background-image:var(--landscape)}.about-art-dark{opacity:0}
 [data-theme="dark"] .about-art-light{opacity:0}[data-theme="dark"] .about-art-dark{opacity:1}
 h3 {font-size:24px;margin:23px 0 12px}
 .skill-list {display:flex;flex-wrap:wrap;gap:8px}.skill-list span,.command-chips button {font:12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:8px 10px;color:var(--muted);background:var(--tile)}

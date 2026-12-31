@@ -1,0 +1,38 @@
+.ink-tools,.ink-actions,.ink-info,.mode-row {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ink-tools {margin-bottom:12px}
+.ink-tools button {display:grid;place-items:center;min-height:36px;min-width:36px;border-radius:8px;color:var(--muted);padding:6px}
+.ink-tools svg {width:19px;height:19px}
+.ink-tools button:hover,.ink-tools button[aria-pressed=true],#desk .pen-only[aria-pressed=true] {color:var(--accent);background:var(--line)}
+.pen-only {font:500 .8rem var(--sans);border:1px solid var(--line);margin-left:auto;white-space:nowrap}
+#desk .desk-palette {flex-wrap:wrap;gap:4px;padding:8px}
+#desk-tools {width:100%;gap:2px;margin:0;justify-content:center}
+#desk .desk-divider {display:none}
+#desk .pen-only {margin:0}
+.ink-info {margin-top:12px;justify-content:space-between;color:var(--muted);font-size:.84rem}
+.ink-actions {justify-content:flex-end;gap:10px;margin-top:20px}
+#ink-dialog,#clock-dialog {width:min(92vw,425px)}
+#ink-label {margin:18px 0 0;width:100%;font-size:1rem}
+#pad,#desk-canvas {touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;height:auto}
+#pad {aspect-ratio:5/3}
+#desk-events small {display:block;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+#desk-events div>span {min-width:0;overflow-wrap:anywhere}
+.study-time {font: .8rem/1.55 var(--sans);color:var(--muted);padding:7px 14px;background:var(--tile)}
+.mode-row {flex-wrap:nowrap;justify-content:space-between;gap:15px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.mode-row input[type=number] {width:78px}
+.mode-row input[type=checkbox] {width:18px;height:18px;accent-color:var(--accent)}
+#timer-form .field {font-size:1rem;background:var(--paper)}
+#timer-info {font-size:.85rem}
+#desk .desk-clock {flex-wrap:wrap}
+#desk-owner {max-width:105px}
+@media(max-width:470px),(min-width:736px) and (max-width:920px) {
+  #desk #desk-tools button,#pad-tools button {min-width:30px;padding:4px}
+  #pad-tools {gap:3px}
+  #desk .pen-only,#pad-tools .pen-only {font-size:.73rem}
+  #desk .desk-clock {gap:4px}
+}
+@media(max-width:375px) {
+  #desk .desk-clock {gap:2px}
+  #desk .desk-clock button {padding:4px;min-width:29px}
+  #desk #desk-duration {padding:3px}
+  #desk-countdown {font-size:1rem}
+}
