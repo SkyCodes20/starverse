@@ -5,7 +5,7 @@
   const open = document.getElementById('world-open');
   const weather = document.querySelector('.weather');
   const previous = document.querySelector('.previous');
-  let current = theme.current(), fade;
+  let current = theme.current(), fade, weatherKey;
   function refresh() {
     open.title = current.name+' · Choose a world';
     document.querySelector('meta[name=theme-color]').content =
@@ -13,15 +13,19 @@
     for(const button of options.children) {
       button.setAttribute('aria-pressed',button.dataset.id===current.id);
     }
+    const key=current.id+':'+motionEnabled()+':'+(innerWidth<600);
+    if(key===weatherKey)return;
+    weatherKey=key;
     weather.replaceChildren();
-    if(current.mode===current.id || !motionEnabled()) return;
+    if(current.id==='localhost'||current.mode===current.id || !motionEnabled()) return;
     const count = innerWidth<600 ? 13 : 27;
     for(let i=0;i<count;i++) {
       const dot = document.createElement('i');
       dot.style.left=(i*37.29%100)+'%';
       dot.style.setProperty('--rate',(.72+i%7*.11).toFixed(2));
       dot.style.animationDelay=(-i*1.732)+'s';
-      if(current.id==='celestial') dot.style.top=(i*7.61%56)+'%';
+      if(current.id==='diamond')dot.style.top=(i*19.31%94)+'%';
+      if(['celestial','horizon'].includes(current.id)) dot.style.top=(i*7.61%56)+'%';
       weather.append(dot);
     }
   }
@@ -85,31 +89,38 @@
 // Horizontal swipes on the page follow the visible navigation. Leave edge
 // gestures, editors, scrollable strips and all modal interactions to the OS.
 (() => {
-  const order=[...document.querySelectorAll('nav [data-nav]')].map(a=>a.dataset.nav);
+  const order=['home','atlas','dsa','revision','stars','study','garden','capsules','sketch','inkpad','terminal'];
   let start;
-  const blocked=()=>document.querySelector('dialog[open]') || document.body.classList.contains('looking');
+  const blocked=()=>document.body.classList.contains('in-zen') || document.querySelector('dialog[open]') || document.body.classList.contains('looking');
   document.addEventListener('touchstart',e=>{
     start=null;
     if(innerWidth>900 || e.touches.length!==1 || blocked()) return;
     const t=e.touches[0], page=document.body.dataset.page;
-    if(t.clientX<32 || t.clientX>innerWidth-32 || !order.includes(page)) return;
-    if(e.target.closest('a,button,summary,canvas,input,select,textarea,label,pre,code,[contenteditable],dialog,nav,[role=button]')) return;
+    const parent=page;
+    if(t.clientX<26 || t.clientX>innerWidth-26 || !order.includes(parent)) return;
+    if(e.target.closest('canvas,input,select,textarea,label,pre,code,[contenteditable],dialog,nav,.topbar,[role=slider],[data-no-swipe]')) return;
     for(let node=e.target;node && node!==document.body;node=node.parentElement) {
       if(node.scrollWidth>node.clientWidth && /auto|scroll/.test(getComputedStyle(node).overflowX)) return;
     }
-    start={x:t.clientX,y:t.clientY,at:e.timeStamp,index:order.indexOf(page),hash:location.hash};
+    start={x:t.clientX,y:t.clientY,at:e.timeStamp,index:order.indexOf(parent),hash:location.hash};
   },{passive:true});
   document.addEventListener('touchcancel',()=>start=null,{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(start && (e.touches.length!==1 || Math.abs(e.touches[0].clientY-start.y)>45)) start=null;
+    if(!start)return;
+    if(e.touches.length!==1){start=null;return;}
+    const dx=Math.abs(e.touches[0].clientX-start.x);
+    const dy=Math.abs(e.touches[0].clientY-start.y);
+    if(dy>12 && dy>dx)start=null;
   },{passive:true});
   document.addEventListener('touchend',e=>{
     const from=start;
     start=null;
     if(!from || blocked() || from.hash!==location.hash || e.timeStamp-from.at>700 || !getSelection().isCollapsed) return;
     const t=e.changedTouches[0], dx=t.clientX-from.x, dy=t.clientY-from.y;
-    if(Math.abs(dx)<Math.max(64,innerWidth*.16) || Math.abs(dx)<2.4*Math.abs(dy)) return;
+    if(Math.abs(dx)<Math.min(94,Math.max(52,innerWidth*.14)) || Math.abs(dx)<1.8*Math.abs(dy)) return;
     const page=order[from.index+(dx<0?1:-1)];
-    if(page) location.hash=page;
-  },{passive:true});
+    // Cancel the compatibility click only after a horizontal gesture wins.
+    if(e.cancelable)e.preventDefault();
+    if(page)location.hash=page;
+  },{passive:false});
 })();

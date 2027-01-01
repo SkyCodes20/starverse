@@ -1,48 +1,10 @@
-// Animate only while the tab is visible. Hover holds the signature open.
+// Scenery interactions
 (() => {
   const $=id=>document.getElementById(id);
   const brand=document.querySelector('.brand'), stage=document.querySelector('.stage');
   const vista=document.querySelector('.vista'), lamp=$('light-source'), frame=$('scene-frame');
   const night=()=>universeTheme.get()==='dark';
-  const words=brand.querySelectorAll('.fold span');
-  const measure=()=>words.forEach(word=>word.parentElement.style.setProperty('--length',word.getBoundingClientRect().width+'px'));
-  new ResizeObserver(measure).observe(brand);
-  measure();
-  let timer,hover=false;
-  function cycle(open=true,ms=600){
-    clearTimeout(timer);
-    if(!motionEnabled()||document.hidden||hover)return;
-    timer=setTimeout(()=>{
-      brand.classList.toggle('signed',open);
-      cycle(!open,open?3900:6000);
-    },ms);
-  }
-  function reset(){
-    if(!motionEnabled())brand.classList.remove('signed');
-    $('wind').hidden=!motionEnabled();
-    cycle();
-  }
-  brand.onpointerenter=e=>{
-    if(e.pointerType==='touch')return;
-    hover=true; clearTimeout(timer);brand.classList.add('signed');
-  };
-  brand.onpointerleave=e=>{
-    if(e.pointerType==='touch')return;
-    hover=false;
-    if(!motionEnabled())brand.classList.remove('signed');
-    cycle(false,700);
-  };
-  brand.onclick=e=>{
-    brand.classList.add('signed');
-    if(!hover){
-      if(motionEnabled())cycle(false,3500);
-      else timer=setTimeout(()=>brand.classList.remove('signed'),3000);
-    }
-    scatter(e.clientX||80,e.clientY||40,9);
-  };
-  document.addEventListener('visibilitychange',reset);
-  window.addEventListener('universe-motion-change',reset);
-  reset();
+  brand.onclick=e=>scatter(e.clientX||80,e.clientY||40,9);
   document.querySelectorAll('#launcher a').forEach((a,i)=>a.style.setProperty('--delay',(.11+i*.058)+'s'));
   const bird=document.querySelector('.sky-bird svg');
   for(let i=0;i<3;i++)document.querySelector('.flock').append(bird.cloneNode(true));
@@ -96,7 +58,6 @@
     stage.focus({preventScroll:true});
   }
   function change(){
-    measure();
     document.body.classList.remove('lights-dim');
     $('wind').lastElementChild.textContent=night()?'Fireflies':'Stir the wind';positionLamp();
   }

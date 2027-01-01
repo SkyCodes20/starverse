@@ -91,28 +91,9 @@ window.studyDesk = (() => {
     input.setSelectionRange(start+mark.length,start+mark.length+text.length);
     input.oninput();
   });
-  function page(name) {
-    confirmClear(false);
-    each('[data-page-id]',button => {
-      const active = button.dataset.pageId === name;
-      button.setAttribute('aria-pressed',active);
-      el(button.dataset.pageId).hidden = !active;
-    });
-  }
-  each('[data-page-id]',button => button.onclick = () => page(button.dataset.pageId));
-  for (const key of ['time','space','code','lang']) {
+  for (const key of ['time','space']) {
     el(key).oninput = () => save({[key]:el(key).value});
   }
-  el('copy').onclick = async () => {
-    if (!el('code').value) return feedback('No code to copy');
-    try {
-      await navigator.clipboard.writeText(el('code').value);
-      feedback('Copied solution');
-    } catch {
-      el('code').select();
-      feedback('Selected. Use ⌘C or Ctrl+C.');
-    }
-  };
 
   // Events record real actions only. Old check marks have no known date.
   // Undo only the affected entries. A timer can finish between edits.
@@ -206,9 +187,11 @@ window.studyDesk = (() => {
     el('events').scrollTop = 0;
   };
 
-  const timer=window.createStudyClock({desk,el,feedback,onHistory:owner=>{
-    if(desk.open && id===owner)historyList();
-  }});
+  const timer=window.studyClock;
+  window.addEventListener('timer-history',e=>{
+    if(desk.open && id===e.detail)historyList();
+  });
+  window.addEventListener('timer-feedback',e=>{if(desk.open)feedback(e.detail);});
 
   const board=Ink.board({
     canvas:el('canvas'),bar:el('tools'),hint:el('hint'),undo:el('undo'),redo:el('redo'),
@@ -224,7 +207,7 @@ window.studyDesk = (() => {
   desk.onkeydown = e => {
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase()==='k') { e.stopPropagation(); e.preventDefault(); pickerOpen(); }
-      if (['z','y'].includes(e.key.toLowerCase()) && !e.target.matches('input,textarea,select')) {
+      if (!desk.querySelector('.desk-board').hidden && !e.target.closest('.cm-editor') && ['z','y'].includes(e.key.toLowerCase()) && !e.target.matches('input,textarea,select')) {
         e.preventDefault();
         el(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo').click();
       }
@@ -238,30 +221,100 @@ window.studyDesk = (() => {
   }
   window.addEventListener('universe-theme-change',theme);
   el('theme').onclick = () => document.getElementById('theme-toggle').click();
-  function expand(wide) {
-    desk.classList.toggle('wide',wide);
-    el('expand').innerHTML=icon(wide?'collapse':'expand');
-    el('expand').title=wide?'Restore size':'Expand workspace';
-    el('expand').setAttribute('aria-label',el('expand').title);
+  el('question').ontoggle=renderQuestion;
+  async function renderQuestion(){
+    if(!id || !el('question').open)return;
+    const problemId=id;
+    el('prompt').textContent='Loading…';
+    el('example').replaceChildren();
+    el('limits').textContent='';
+    el('short').hidden=true;
+    el('statement').hidden=true;
+    try {
+      if(!window.revisionQuestions)await window.loadPracticeCards();
+      if(problemId!==id || !el('question').open)return;lab.resume();
+      const card=window.practiceCards?.[id];
+      el('short').hidden=!!card;
+      el('statement').hidden=!card;
+      el('prompt').textContent=card?card[0]:window.revisionQuestions[id];
+      if(!card){
+        el('example').textContent=window.revisionExamples[id]||'';
+        return;
+      }
+      // Use text nodes so <, > and operator examples always display literally.
+      function part(parent,tag,value) {
+        const child=document.createElement(tag);
+        child.textContent=value;
+        parent.append(child);
+        return child;
+      }
+      if(card[4])part(el("example"),"small",card[4]);
+      card[1].forEach(([input,output,explanation],index)=>{
+        const block=document.createElement('div');
+        part(block,'strong','Example '+(index+1));
+        for(const [label,value] of [['Input',input],['Output',output]]){
+          const line=document.createElement('p');
+          part(line,'b',label);
+          part(line,'code',value);
+          block.append(line);
+        }
+        if(explanation)part(block,'p',explanation).className='example-detail';
+        el('example').append(block);
+      });
+      const limits=document.createElement('strong');
+      limits.textContent='Constraints';
+      const list=document.createElement('ul');
+      for (const constraint of card[2]){
+        const item=document.createElement('li');
+        item.textContent=constraint;
+        list.append(item);
+      }
+      el('limits').append(limits,list);
+      if(card[3]){
+        part(el('limits'),'strong','Follow-up');
+        part(el('limits'),'p',card[3]);
+      }
+    } catch {
+      if(problemId===id)el('prompt').textContent='Could not load the question. Reopen this section to retry or open LeetCode above.';
+    }
   }
-  el('expand').onclick = () => expand(!desk.classList.contains('wide'));
-  el('back').onclick = el('close').onclick = () => desk.close();
+  el('back').onclick=()=>{desk.close();if(location.hash!=='#dsa')location.hash='dsa'};
+  el('close').onclick=()=>desk.close();
   desk.addEventListener('close',()=>{
     for(const dialog of [el('picker'),document.getElementById('clock-dialog'),document.getElementById('ink-dialog')]){
       if(dialog.open)dialog.close('cancel');
     }
-    finishStroke();
+    if(desk.open)return;
+    lab.remember();finishStroke();
+    if(location.hash.startsWith('#dsa/solve/')){
+      const from=history.state?.from||'#dsa';
+      history.replaceState(null,'',/^#(stars|dsa)(\/|$)/.test(from)?from:'#dsa');
+      if(document.body.dataset.page!==location.hash.slice(1).split('/')[0]||from.startsWith('#dsa/')&&!document.querySelector('.pattern')){window.dispatchEvent(new HashChangeEvent('hashchange'));return}
+    }
     progress.done();
+    if(document.body.dataset.page==='study'||document.body.classList.contains('mini-on'))timer.attach(0);
   });
   window.addEventListener('pagehide',()=>{ if (desk.open) finishStroke(); });
 
+  const codePanel=document.createElement('div');
+  codePanel.className='code-panel';
+  const actions=desk.querySelector('.desk-foot');
+  actions.querySelector('.desk-clock').hidden=true;
+  const lab=Workbench.shell(desk,[desk.querySelector('.desk-intro'),el('question')],{
+    Code:codePanel,Notes:el('notes'),Sketch:desk.querySelector('.desk-board'),History:el('history')
+  },actions);
+  desk.querySelector('.desk-panes').hidden=true;
+  let editor;
+  desk.addEventListener('close',()=>{if(!desk.open){editor?.destroy();editor=null}});
   function restore() {
     edits = [];
     const item=data();
-    for (const key of ['time','space','code','lang']) {
-      const value=item[key] || (key==='lang'?'Java':'');
+    for (const key of ['time','space']) {
+      const value=item[key] || '';
       if (el(key).value!==value) el(key).value=value;
     }
+    editor?.destroy();
+    editor=Workbench.editor(codePanel,item,save,200000,id);
     board.load(item.lines||[]);
     timer.attach(id);
     historyList();
@@ -273,32 +326,31 @@ window.studyDesk = (() => {
 
   function open(problemId,problem,topic,callbacks) {
     const switching=desk.open;
-    if(switching) finishStroke();
+    if(switching){lab.remember();finishStroke();}
     id=Number(problemId);
     progress=callbacks;
     el('id').textContent='LC '+id;
     el('topic').textContent=topic;
     el('level').className='difficulty '+problem.level;
     el('level').textContent=problem.level;
-    el('title').textContent=problem.name;
-    el('link').href='https://leetcode.com/problems/'+problem.slug+'/';
+    el('heading').textContent=problem.name;
+    el('heading').setAttribute('aria-label',problem.name+' — open on LeetCode in a new tab');
+    el('question').open=true;renderQuestion();
+    el('heading').href=el('link').href='https://leetcode.com/problems/'+problem.slug+'/';
     el('feedback').textContent='';
     preview(false);
-    page('notes');
+    lab.reset("desk."+id,switching);
     color(0);
     el('tools').querySelector('[data-tool=pen]').click();
-    if (!switching) {
-      expand(false);
-      desk.showModal();
-    }
+    if(!switching)desk.showModal();
     updateArrows();
     desk.scrollTop=0;
     restore();
     showProgress();
-    for (const key of ['note','code']) {
-      el(key).setSelectionRange(0,0);
-      el(key).scrollTop=0;
-    }
+    desk.querySelector('.read-pane').scrollTop=0;
+    el('heading').focus({preventScroll:true});lab.resume();
+    el('note').setSelectionRange(0,0);
+    el('note').scrollTop=0;
   }
   // Previous and next always follow sheet order, independent of search filters.
   const picker=el('picker'), query=el('query'), results=el('results');

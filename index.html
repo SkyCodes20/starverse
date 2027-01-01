@@ -5,22 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Sarthak Agarwal's personal space for learning, building and exploring computer science."
+      content="Practise 698 DSA problems, draw ideas, take notes and focus with ambient sound in STARVERSE. No sign-up needed."
     />
     <meta name="theme-color" content="#F8F7F4" />
-    <title>STARVERSE · Sarthak Agarwal</title>
+    <title>STARVERSE · A little universe for curious minds</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="universe.css" />
     <link rel="stylesheet" href="practice.css" />
     <link rel="stylesheet" href="worlds.css" />
     <script src="theme.js"></script>
-    <script src="posts.js" defer></script>
+    <link rel="stylesheet" href="launch.css" />
+    <link rel="stylesheet" href="navigation.css" />
+    <script src="memories.js" defer></script>
+    <link rel="stylesheet" href="garden.css" />
+    <script src="companions.js" defer></script>
+    <script src="workbench.js" defer></script>
+    <script src="review-store.js" defer></script>
     <script src="app.js" defer></script>
     <script src="journal.js" defer></script>
     <script src="atmosphere.js" defer></script>
     <script src="interactions.js" defer></script>
     <script src="worlds.js" defer></script>
+    <link rel="stylesheet" href="night.css" />
+    <link rel="stylesheet" href="polish.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script src="night.js" defer></script>
+  <link rel="stylesheet" href="polish331.css">
+    <script src="polish331.js" defer></script>
   </head>
   <body>
     <!-- Both artworks occupy the same fixed layer, so toggling causes no layout shift. -->
@@ -46,21 +58,31 @@
     </div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="STARVERSE · Home">
-        <span class="signature" aria-hidden="true"
-          >S<span class="fold"><span>TAR</span></span
-          >V<span class="fold"><span>ERSE</span></span
-          ><span class="period">.</span></span
-        >
-        <span class="brand-name" aria-hidden="true">My Little Universe</span>
+      <a class="brand" href="#home" aria-label="STARVERSE · Home" data-nav="home">
+        <span class="orbit-mark" aria-hidden="true">✦</span> STARVERSE
       </a>
-      <nav aria-label="Main navigation">
+      <nav class="main-nav" aria-label="Main navigation">
         <a href="#home" data-nav="home">Home</a>
-        <a href="#projects" data-nav="projects">Projects</a>
-        <a href="#dsa" data-nav="dsa" aria-label="DSA Journey">DSA</a>
-        <a href="#journal" data-nav="journal">Journal</a>
-        <a href="#about" data-nav="about">About</a>
-        <a href="#connect" data-nav="connect">Connect</a>
+        <a href="#atlas" data-nav="atlas">Learn</a>
+        <div class="nav-group">
+          <button class="nav-trigger" type="button" aria-controls="practice-menu" aria-expanded="false">Practice <span aria-hidden="true">⌄</span></button>
+          <div class="nav-menu" id="practice-menu" hidden>
+            <a href="#dsa" data-nav="dsa"><span data-icon="layers"></span>DSA Journey</a>
+            <a href="#revision" data-nav="revision"><span data-icon="undo"></span>Revision Center</a>
+          </div>
+        </div>
+        <a href="#stars" data-nav="stars">Constellations</a>
+        <div class="nav-group">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="tools-menu">Tools <span aria-hidden="true">⌄</span></button>
+          <div id="tools-menu" class="nav-menu" hidden>
+            <a href="#study" data-nav="study"><span data-icon="clock"></span>Study Center</a>
+            <a href="#garden" data-nav="garden"><span data-icon="wind"></span>Focus Companions</a>
+            <a href="#capsules" data-nav="capsules"><span data-icon="mail"></span>Time Capsules</a>
+            <a href="#sketch" data-nav="sketch"><span data-icon="sketch"></span>Inkbook</a>
+            <a href="#inkpad" data-nav="inkpad"><span data-icon="book"></span>Markdown</a>
+            <a href="#terminal" data-nav="terminal"><span data-icon="terminal"></span>Terminal</a>
+          </div>
+        </div>
       </nav>
       <div class="header-actions">
         <button
@@ -89,7 +111,15 @@
       </div>
     </header>
     <main id="main" tabindex="-1" class="stage">
-      <article class="window" aria-label="My Little Universe">
+      <article class="window" aria-label="STARVERSE">
+        <script>
+          // Set the width before the launcher or any page content can paint.
+          try {
+            const pageKey = location.hash.slice(1).split('/')[0] || 'home';
+            if (localStorage.getItem('starverse.wide.' + pageKey) === '1')
+              document.currentScript.parentElement.classList.add('expanded');
+          } catch {}
+        </script>
         <div class="window-bar">
           <div class="window-dots">
             <button
@@ -114,7 +144,7 @@
               <span>+</span>
             </button>
           </div>
-          <span id="window-title">My Little Universe</span>
+          <span id="window-title">STARVERSE</span>
           <button
             class="icon-button expand-button"
             id="expand-window"
@@ -128,32 +158,27 @@
           <section
             class="view home-view"
             id="home"
-            data-title="My Little Universe"
+            data-title="STARVERSE"
           >
             <div class="intro">
               <div class="summit" aria-hidden="true">
                 <i></i><i></i><span class="flock"></span>
               </div>
-              <h1>
-                Hey, I’m <em>Sarthak<span>.</span></em>
-              </h1>
-              <p class="intro-copy">
-                A computer science student curious about<br
-                  class="desktop-break"
-                />
-                how things work.
-              </p>
+              <span class="orbit-mark" aria-hidden="true">✦</span>
+              <h1>STARVERSE</h1>
+              <p class="intro-copy">A little universe for curious minds.</p>
             </div>
             <div
               class="launcher"
               id="launcher"
               aria-label="Explore the universe"
             ></div>
+            <div id="utility-launcher" class="utility-launcher" aria-label="Other tools"></div>
             <div class="home-bottom">
               <button class="text-button" id="scenery">
                 <span data-icon="mountain"></span>View scenery
               </button>
-              <div id="home-socials"></div>
+
               <button
                 class="text-button"
                 id="ambient-toggle"
@@ -163,104 +188,25 @@
               </button>
             </div>
           </section>
-          <section class="view" id="projects" data-title="Projects" hidden>
-            <div class="section-heading mast">
-              <div class="summit" aria-hidden="true"><i></i><i></i></div>
-              <h2>Projects<span>.</span></h2>
-              <p>What I’m building and what I want to try next.</p>
-            </div>
-            <article class="project">
-              <div class="meta">01 &nbsp; / &nbsp; Live · In development</div>
-              <h3>My Little Universe</h3>
-              <p>
-                This portfolio is my first project. I wanted it to feel like
-                opening a little desktop. You can draw in the sketchbook, try
-                Markdown or work through the same DSA sheets I use.
-              </p>
-              <div class="skill-list">
-                <span>HTML</span><span>CSS</span><span>JavaScript</span>
-              </div>
-              <div class="project-links">
-                <a class="soft-link" href="#dsa">DSA Journey →</a>
-                <a class="soft-link" href="#inkpad">Markdown Playground →</a>
-              </div>
-            </article>
-            <article class="project">
-              <div class="meta">02 &nbsp; / &nbsp; Planning</div>
-              <h3>Search Engine from Scratch</h3>
-              <p>
-                How does a search engine decide which result comes first? I want
-                to start with a small collection of documents, build an index
-                and experiment with ranking the matches.
-              </p>
-              <div class="skill-list">
-                <span>Python</span><span>FastAPI</span><span>PostgreSQL</span>
-              </div>
-            </article>
-            <a
-              class="text-button"
-              href="https://github.com/SkyCodes20"
-              rel="noopener noreferrer"
-              target="_blank"
-              ><span data-icon="github"></span>SkyCodes20 on GitHub ↗</a
-            >
+          <section class="view" id="revision" data-title="Revision Center" hidden><p class="tool-loading">Loading revision…</p></section>
+          <section class="view" id="atlas" data-title="The Atlas" hidden>
+            <p class="tool-loading" role="status">Opening the Atlas…</p>
           </section>
           <section class="view" id="dsa" data-title="DSA Journey" hidden>
             <div class="section-heading mast">
               <div class="summit" aria-hidden="true"><i></i><i></i></div>
               <h2>DSA Journey<span>.</span></h2>
-              <p>My practice sheets, one pattern at a time.</p>
+              <p>Five practice sheets, one pattern at a time.</p>
             </div>
             <div id="dsa-workspace" aria-busy="true">Opening the sheets…</div>
           </section>
-          <section class="view" id="journal" data-title="Journal" hidden>
-            <div id="feed">
-              <div class="section-heading mast">
-                <div class="summit" aria-hidden="true"><i></i><i></i></div>
-                <h2>Journal<span>.</span></h2>
-                <p>Thoughts, notes and things I’m learning.</p>
-              </div>
-              <div class="tools">
-                <div id="filters" role="group" aria-label="Filter entries">
-                  <button aria-pressed="true">All</button
-                  ><button aria-pressed="false">Articles</button
-                  ><button aria-pressed="false">Notes</button>
-                </div>
-                <label class="field search-field"
-                  ><span data-icon="search"></span
-                  ><input
-                    type="search"
-                    id="filter"
-                    name="journal-search"
-                    autocomplete="off"
-                    placeholder="Search journal…"
-                    aria-label="Search journal"
-                /></label>
-              </div>
-              <div id="post-list" aria-live="polite"></div>
-              <a href="#inkpad" class="text-button write-link"
-                ><span data-icon="pen"></span>Markdown Playground</a
-              >
-            </div>
-            <div id="reader" hidden>
-              <div class="tools">
-                <a class="text-button" href="#journal"
-                  ><span data-icon="book"></span>All entries</a
-                >
-                <button
-                  class="text-button"
-                  id="size"
-                  aria-label="Adjust reading size"
-                >
-                  Aa
-                </button>
-                <button class="text-button" id="copy">
-                  <span data-icon="link"></span>Copy link
-                </button>
-              </div>
-              <article id="article"></article>
-              <span class="endmark" data-icon="torii"></span>
-            </div>
+          <section class="view" id="garden" data-title="Focus Companions" hidden></section>
+          <section class="view" id="capsules" data-title="Time Capsules" hidden></section>
+          <section class="view" id="study" data-title="Study Center" hidden>
+            <p class="tool-loading" role="status">Opening Study Center…</p>
+          </section>
+          <section class="view" id="stars" data-title="DSA Constellations" hidden>
+            <p class="tool-loading" role="status">Mapping your progress…</p>
           </section>
           <section
             class="view"
@@ -270,17 +216,13 @@
           >
             <div class="section-heading mast">
               <div class="summit" aria-hidden="true"><i></i><i></i></div>
-              <h2>Markdown<br />Playground<span>.</span></h2>
+              <h2>Markdown Playground<span>.</span></h2>
               <p>Try Markdown with a live preview.</p>
             </div>
             <p class="local-copy">
-              Your documents stay in this browser. Nothing you write appears in
-              my Journal.
+              Documents are saved in this browser. Export a copy to keep it elsewhere.
             </p>
             <div class="tools">
-              <a class="text-button" href="#journal"
-                ><span data-icon="book"></span>Journal</a
-              >
               <select
                 id="drafts"
                 class="field"
@@ -380,21 +322,10 @@
               <button class="outline" id="export-json">Save JSON</button>
               <button class="solid" id="export-post">Save .md</button>
             </div>
-            <details class="guide">
-              <summary>Journal file tools</summary>
-              <p>
-                Export a copy of <code>posts.js</code> containing the public
-                entries and this document. Only the site owner can install this
-                file and publish a new version.
-              </p>
-              <button id="export-site" class="soft-link">
-                Download posts.js
-              </button>
-            </details>
           </section>
-          <section class="view" id="sketch" data-title="Sketchbook" hidden>
+          <section class="view" id="sketch" data-title="Inkbook" hidden>
             <div class="tools">
-              <h2>Sketchbook<span>.</span></h2>
+              <h2>Inkbook<span>.</span></h2>
               <button
                 id="undo"
                 class="icon-button"
@@ -444,201 +375,7 @@
               <a class="soft-link" href="#dsa/backups">Progress &amp; backups</a>
             </div>
           </section>
-          <section class="view" id="about" data-title="About me" hidden>
-            <a class="back-link" href="#home">Home</a>
-            <div class="section-heading">
-              <p class="eyebrow">The person behind the screen</p>
-              <h2>A little about me<span>.</span></h2>
-            </div>
-            <div class="about-grid">
-              <div>
-                <p>
-                  I'm Sarthak Agarwal, a Computer Science undergraduate from
-                  India, graduating in 2029.
-                </p>
-                <p>
-                  I'm interested in software engineering, problem-solving and
-                  understanding how technology works beneath the surface.
-                </p>
-                <p>
-                  Currently, I'm strengthening my foundations in data structures
-                  and algorithms, exploring full-stack development and learning
-                  through hands-on projects.
-                </p>
-                <p>
-                  STARVERSE is my little corner of the internet — a place to
-                  build, experiment, document my thoughts and grow as a
-                  developer.
-                </p>
-              </div>
-              <div class="about-art" aria-hidden="true">
-                <span class="about-art-light"></span
-                ><span class="about-art-dark"></span>
-              </div>
-            </div>
-            <h3>My technical toolkit<span>.</span></h3>
-
-            <div class="toolkit-grid">
-              <div class="toolkit-card">
-                <h4>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m8 6-6 6 6 6" />
-                    <path d="m16 6 6 6-6 6" />
-                    <path d="m14 4-4 16" />
-                  </svg>
-                  Programming languages
-                </h4>
-                <div class="skill-list">
-                  <span>Java</span>
-                  <span>Python</span>
-                  <span>JavaScript</span>
-                </div>
-              </div>
-
-              <div class="toolkit-card">
-                <h4>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <ellipse cx="12" cy="12" rx="4" ry="10" />
-                    <path d="M2 12h20" />
-                  </svg>
-                  Web technologies
-                </h4>
-                <div class="skill-list">
-                  <span>HTML5</span>
-                  <span>CSS3</span>
-                  <span>APIs</span>
-                </div>
-              </div>
-
-              <div class="toolkit-card">
-                <h4>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <ellipse cx="12" cy="5" rx="9" ry="3" />
-                    <path d="M3 5v14a9 3 0 0 0 18 0V5" />
-                    <path d="M3 12a9 3 0 0 0 18 0" />
-                  </svg>
-                  Databases
-                </h4>
-                <div class="skill-list">
-                  <span>SQL</span>
-                  <span>SQLite</span>
-                </div>
-              </div>
-
-              <div class="toolkit-card">
-                <h4>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m4 6 6 6-6 6" />
-                    <path d="M12 18h8" />
-                  </svg>
-                  Developer tools &amp; deployment
-                </h4>
-                <div class="skill-list">
-                  <span>Git</span>
-                  <span>GitHub</span>
-                  <span>VS Code</span>
-                  <span>Cloudflare Pages</span>
-                </div>
-              </div>
-
-              <div class="toolkit-card">
-                <h4>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="5" y="5" width="14" height="14" rx="2" />
-                    <rect x="9" y="9" width="6" height="6" />
-                    <path
-                      d="M9 2v3M15 2v3M9 19v3M15 19v3
-             M2 9h3M2 15h3M19 9h3M19 15h3"
-                    />
-                  </svg>
-                  Computer science fundamentals
-                </h4>
-                <div class="skill-list">
-                  <span>Data Structures</span>
-                  <span>Algorithms</span>
-                  <span>OOP</span>
-                  <span>DBMS</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="toolkit-card exploring-next">
-              <h4>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2" />
-                  <path
-                    d="m12 15-3-3a22 22 0 0 1 2-3.95C14 3 19 2 22 2c0 3-1 8-6.05 11A22 22 0 0 1 12 15Z"
-                  />
-                  <path d="M9 12H4l-2 5 5-1M12 15v5l5-2 1-6" />
-                  <circle cx="16" cy="8" r="2" />
-                </svg>
-                Exploring next
-              </h4>
-
-              <div class="skill-list">
-                <span>FastAPI</span>
-                <span>PostgreSQL</span>
-                <span>React</span>
-                <span>Operating Systems</span>
-                <span>Computer Networks</span>
-              </div>
-            </div>
-            <blockquote>
-              A little better than yesterday, a little closer to tomorrow.
-            </blockquote>
-            <a class="soft-link" href="#connect">Find me elsewhere</a>
-          </section>
           <section class="view" id="terminal" data-title="Terminal" hidden>
-            <a class="back-link" href="#home">Home</a>
             <div class="section-heading">
               <p class="eyebrow">A little command space</p>
               <h2>Terminal<span>.</span></h2>
@@ -677,23 +414,14 @@
             </div>
             <div class="command-chips" aria-label="Quick commands">
               <button data-command="help">help</button
-              ><button data-command="whoami">whoami</button
-              ><button data-command="projects">projects</button
+              ><button data-command="study">study</button
+              ><button data-command="stars">stars</button
               ><button data-command="dsa">dsa</button
               ><button data-command="markdown">markdown</button
               ><button data-command="sketch">sketch</button
               ><button data-command="theme">theme</button
               ><button data-command="clear">clear</button>
             </div>
-          </section>
-          <section class="view" id="connect" data-title="Connect" hidden>
-            <a class="back-link" href="#home">Home</a>
-            <div class="section-heading">
-              <p class="eyebrow">Beyond this little universe</p>
-              <h2>Let’s connect<span>.</span></h2>
-              <p>Find me on these platforms.</p>
-            </div>
-            <div class="social-list" id="social-list"></div>
           </section>
         </div>
       </article>
@@ -709,14 +437,18 @@
         </button>
       </div>
     </div>
+    <div class="mementos">
+      <a href="#garden" id="seed-mark"><span aria-hidden="true"></span>Focus Companions</a>
+      <a href="#capsules" id="letter-mark"><svg aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+      <rect x="17" y="4" width="26" height="52" rx="13" fill="var(--paper)"/>
+      <path d="M16 11h28v6H16zM16 43h28v6H16z" fill="var(--tile)"/>
+      <rect x="21" y="23" width="18" height="14" rx="2"/><path d="M21 24l9 7 9-7"/>
+      <path class="flashes" fill="currentColor" stroke="none" d="M9 9q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6M50 30q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7M50 4q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4"/>
+      </svg>Time Capsules</a>
+    </div>
     <footer class="footer">
-      <div>
-        <span class="crest" data-icon="torii"></span
-        ><span class="footer-motto">Code · Learn · Build · Explore</span>
-      </div>
-      <div class="footer-right">
-        <div id="footer-socials" class="footer-socials"></div>
-      </div>
+      <span>Created by Sarthak Agarwal</span>
+      <div id="footer-socials" class="footer-socials"></div>
     </footer>
     <dialog id="world-picker" class="picker" aria-labelledby="world-heading">
       <header><h2 id="world-heading">Choose a world<span>.</span></h2>
@@ -761,20 +493,25 @@
         </div>
         <span id="desk-status" role="status"></span>
         <button id="desk-theme" aria-label="Switch theme" title="Switch theme"></button>
-        <button id="desk-expand" aria-label="Expand workspace" title="Expand workspace"></button>
         <button id="desk-close" aria-label="Close workspace" title="Close (Esc)" autofocus data-symbol="x"></button>
       </header>
       <div class="desk-intro">
         <div class="summit" aria-hidden="true"><i></i><i></i></div>
         <div class="desk-meta"><span id="desk-id"></span><span id="desk-level"></span><span id="desk-topic"></span></div>
-        <h2 id="desk-title"></h2>
+        <h2 id="desk-title"><a id="desk-heading" target="_blank" rel="noopener noreferrer"></a></h2>
         <a id="desk-link" target="_blank" rel="noopener noreferrer">Open on LeetCode <span data-symbol="arrow"></span></a>
       </div>
+      <details id="desk-question"><summary>Problem description</summary>
+        <strong id="desk-statement" hidden>Problem statement</strong>
+        <p id="desk-prompt"></p><div id="desk-example"></div>
+        <div id="desk-limits"></div>
+        <small id="desk-short">Revision summary · Open LeetCode above for the full specification.</small>
+      </details>
       <div id="desk-warning" role="alert" hidden></div>
       <div class="desk-panes">
         <section class="desk-panel desk-board" aria-label="Problem sketchbook">
           <header>
-            <span data-symbol="sketch"></span><strong>Sketchbook</strong>
+            <span data-symbol="sketch"></span><strong>Inkbook</strong>
             <button id="desk-undo" aria-label="Undo" title="Undo" data-symbol="undo"></button>
             <button id="desk-redo" aria-label="Redo" title="Redo" data-symbol="redo"></button>
             <button id="desk-clear" aria-label="Clear sketch" title="Clear sketch (undoable)" data-symbol="trash"></button>
@@ -794,11 +531,6 @@
           </div>
         </section>
         <section class="desk-panel desk-paper" aria-label="Problem notebook">
-          <header role="group" aria-label="Notebook views">
-            <button data-page-id="notes"><span data-symbol="book"></span>Notes</button>
-            <button data-page-id="solution"><span data-symbol="code"></span>Solution</button>
-            <button data-page-id="history"><span data-symbol="history"></span>History</button>
-          </header>
           <div class="desk-page" id="desk-notes">
             <div class="desk-format">
               <button data-format="**" title="Bold" aria-label="Bold"><b>B</b></button>
@@ -813,18 +545,6 @@
               <label>Time<input maxlength="80" id="desk-time" placeholder="O(…)" spellcheck="false"></label>
               <label>Space<input maxlength="80" id="desk-space" placeholder="O(…)" spellcheck="false"></label>
             </div>
-          </div>
-          <div class="desk-page" id="desk-solution" hidden>
-            <div class="desk-format">
-              <select id="desk-lang" aria-label="Solution language">
-                <option>Java</option><option>Python</option><option>JavaScript</option>
-                <option>C++</option><option>C</option><option>TypeScript</option>
-                <option>Go</option><option>Rust</option><option>Other</option>
-              </select>
-              <button id="desk-copy">Copy code</button>
-            </div>
-            <textarea id="desk-code" maxlength="200000" aria-label="My solution" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Write or paste your solution here…"></textarea>
-            <small>Saved locally. Run and submit your code on LeetCode.</small>
           </div>
           <div class="desk-page" id="desk-history" hidden>
             <div class="desk-format"><strong>Study history</strong><button id="desk-revise">+ Log revision</button></div>

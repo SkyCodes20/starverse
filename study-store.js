@@ -7,7 +7,23 @@ window.studyStore = (() => {
   let db, channel, unavailable = false;
 
   const get = id => work.get(Number(id)) || {};
-  const entries = () => Object.fromEntries(work);
+  // Zero is reserved for independent focus sessions. Keep it out of the
+  // problem database and the legacy export so v2.2 can still read both.
+  const centerKey='starverse.center.v1';
+  const entries = () => Object.fromEntries([...work].filter(([id])=>id!==0));
+  let opening;
+  function readCenter() {
+    try {
+      const value=JSON.parse(localStorage.getItem(centerKey));
+      if(value)work.set(0,validateCenter(value));
+      else work.delete(0);
+    } catch { unsaved.add(0); }
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==centerKey||unsaved.has(0))return;
+    readCenter();
+    window.dispatchEvent(new CustomEvent('desk-sync',{detail:0}));
+  });
   const changed = () => window.dispatchEvent(new Event('desk-storage'));
   const warning = () => unavailable || unsaved.size
     ? 'Some workspace data can’t be saved in this browser. Export JSON before leaving.' : '';
@@ -46,7 +62,9 @@ window.studyStore = (() => {
   }
 
   function open() {
-    return new Promise(resolve => {
+    if(opening)return opening;
+    readCenter();
+    return opening=new Promise(resolve => {
       function fail() {
         unavailable = true;
         resolve();
@@ -88,6 +106,14 @@ window.studyStore = (() => {
     id = Number(id);
     const value = {...get(id), ...fields};
     work.set(id,value);
+    if(id===0){
+      try {
+        localStorage.setItem(centerKey,JSON.stringify(value));
+        unsaved.delete(0);
+      } catch { unsaved.add(0); }
+      changed();
+      return;
+    }
     pending.set(id,value);
     const stored=pack(value);
     function finish(ok) {
@@ -139,7 +165,8 @@ window.studyStore = (() => {
         check(typeof item[key] === 'string' && item[key].length <= max);
         copy[key] = item[key];
       }
-      if (copy.lang) check([...document.querySelector('#desk-lang').options].some(o=>o.value===copy.lang));
+      if (copy.lang) check(Workbench.supports(copy.lang));
+      if(item.codes!==undefined)copy.codes=Workbench.sources(item);
       if (item.lines !== undefined) copy.lines=Ink.validate(item.lines);
       if (item.events !== undefined) {
         check(Array.isArray(item.events));
@@ -178,6 +205,14 @@ window.studyStore = (() => {
     return clean;
   }
 
+  function validateCenter(value){
+    if(!value || typeof value!=='object' || Array.isArray(value))throw Error('Invalid study data');
+    const {clock,events}=value;
+    const center=validate({0:{clock,events}},{0:true})[0];
+    if(center.events?.some(e=>e.kind!=='focus'))throw Error('Invalid focus session');
+    return center;
+  }
+
   function merge(incoming) {
     let conflicts = 0;
     for (const [id,item] of Object.entries(incoming)) {
@@ -191,6 +226,12 @@ window.studyStore = (() => {
           if (key === 'code') next.lang = item.lang || 'Java';
         } else if (JSON.stringify(local[key]) !== JSON.stringify(item[key])) conflicts++;
       }
+      if(item.codes||local.codes){
+        const incomingCodes=Workbench.sources(item),currentCodes=Workbench.sources(local);
+        next.codes={...incomingCodes,...currentCodes};
+        for(const [key,text] of Object.entries(incomingCodes))if(!currentCodes[key])next.codes[key]=text;
+        next.code=next.codes[next.lang||'Java']||'';
+      }
       const log = new Map();
       for (const e of [...item.events||[],...local.events||[]]) log.set(e.kind+'-'+(e.started||e.at),e);
       next.events = [...log.values()].sort((a,b)=>b.at-a.at);
@@ -198,5 +239,5 @@ window.studyStore = (() => {
     }
     return conflicts;
   }
-  return {open, get, entries, save, record, warning, saving, validate, merge};
+  return {open, get, entries, save, record, warning, saving, validate, validateCenter, merge};
 })();

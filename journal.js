@@ -1,6 +1,6 @@
-// Visitors read the static posts file. Drafts never leave this browser.
+// Local Markdown editor and study note preview.
 (() => {
-  const $=id=>document.getElementById(id), entries=window.universePosts;
+  const $=id=>document.getElementById(id);
   const node=(tag,text='',className='')=>{
     const el=document.createElement(tag);el.textContent=text;el.className=className;return el;
   };
@@ -8,11 +8,6 @@
   function notify(msg){
     $('toast').textContent=msg;clearTimeout(timer);
     timer=setTimeout(()=>$('toast').textContent='',3500);
-  }
-  function meta(post){
-    const day=post.date.length===10;
-    const date=new Date(post.date+(day?'':'-01')+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric',day:day?'numeric':undefined});
-    return node('div',(post.category||post.type)+' · '+date,'meta');
   }
   // Small Markdown subset. Build nodes so HTML in a draft remains plain text.
   function inline(parent,text,allowImages=true){
@@ -59,62 +54,6 @@
   }
   // Notes can come from a backup. Keep remote images as text in this preview.
   window.previewStudyNote = (parent, raw) => render(parent, raw, false);
-  function list(){
-    const kind=$('filters').querySelector('[aria-pressed=true]').textContent;
-    const query=$('filter').value.trim().toLowerCase();
-    const posts=entries.filter(p=>(kind==='All'||kind===p.type+'s')&&[p.title,p.type,p.category,...p.tags,p.body].join(' ').toLowerCase().includes(query));
-    const box=$('post-list');box.replaceChildren();
-    posts.forEach(p=>{
-      const a=node('a','','row');a.href='#journal/'+encodeURIComponent(p.id);
-      const first=p.teaser||p.body.split('\n').find(l=>l.trim()&&!l.startsWith('!'))||'';
-      a.append(meta(p),node('h3',p.title),node('p',first.replace(/[*#>\x60]/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')),node('span','Read more →','read-more'));box.append(a);
-    });
-    if(!posts.length){
-      const empty=node('div','','no-results');
-      empty.append(node('p',query?'No entries match your search.':'No '+kind.toLowerCase()+' here yet.'));
-      const reset=node('button','Show all entries','outline');
-      reset.onclick=()=>{$('filter').value='';$('filters').firstElementChild.click()};
-      empty.append(reset);box.append(empty);
-    }
-  }
-  $('filter').oninput=list;
-  $('filters').onclick=e=>{
-    if(!e.target.matches('button'))return;
-    for(const b of $('filters').children)b.setAttribute('aria-pressed',b===e.target);
-    list();
-  };
-  function route(){
-    if($('journal').hidden)return;
-    const slug=location.hash.split('/')[1];
-    const p=entries.find(e=>encodeURIComponent(e.id)===slug);
-    $('reader').hidden=!p;$('feed').hidden=!!p;
-    if(!p){list();return}
-    document.title=p.title+' · Sarthak Agarwal';
-    const prose=node('div','','prose');render(prose,p.body);
-    const tags=node('div','','tags');
-    for(const tag of p.tags){
-      const a=node('a','#'+tag);a.href='#journal';
-      a.onclick=()=>{$('filters').firstElementChild.click();$('filter').value=tag};
-      tags.append(a);
-    }
-    $('article').replaceChildren(meta(p),node('h2',p.title),node('div','Sarthak Agarwal','author'),prose,tags);
-    if(p.origin && /^https:\/\//.test(p.originUrl)){
-      const source=node('a',p.origin+' ↗','soft-link attribution');
-      source.href=p.originUrl;source.rel='noopener noreferrer';source.target='_blank';
-      $('article').append(source);
-    }
-  }
-  window.addEventListener('hashchange',route);route();
-  let size=0;
-  $('size').onclick=()=>{
-    size=(size+1)%3;$('article').style.setProperty('--reading-size',[1.15,1.32,1.05][size]+'rem');
-    notify(['Standard text','Large text','Small text'][size]);
-  };
-  $('copy').onclick=async()=>{
-    try{await navigator.clipboard.writeText(location.href);notify('Article link copied')}
-    catch{window.prompt('Copy this article link',location.href)}
-  };
-
   // Markdown Playground is a local writing tool. Reuse the older single draft on first use.
   const key='universe-writing-v1', fields=['title','type','date','tags','body'];
   const input=name=>$('draft-'+name);
@@ -157,8 +96,8 @@
   fields.forEach(name=>input(name).oninput=record);
   $('fresh').onclick=()=>{add(blank());input('title').focus()};
   $('drafts').onchange=()=>select(Number($('drafts').value));
-  $('delete-draft').onclick=()=>{
-    if(!confirm('Delete this document from this browser?'))return;
+  $('delete-draft').onclick=async()=>{
+    if(!await ask('Delete this document?', 'This removes the current Markdown draft from this browser.', 'Delete document'))return;
     drafts.splice(active,1);if(!drafts.length)drafts.push(blank());select(0);persist();
   };
   $('preview').onclick=()=>{
@@ -214,14 +153,6 @@
       if(Array.isArray(info.tags))d.tags=info.tags.join(', ');
       add(d);
     }catch{notify('Could not read this file.')}
-  };
-  $('export-site').onclick=()=>{
-    const p=entry();
-    if(!p.title.trim()||!p.body.trim()||!p.date)return notify('Add a title, date and some writing first.');
-    if(entries.some(e=>e.id===p.id)&&!confirm('Replace the matching entry in the exported file?'))return;
-    const updated=[p,...entries.filter(e=>e.id!==p.id)].sort((a,b)=>b.date.localeCompare(a.date));
-    download('posts.js','window.universePosts = '+JSON.stringify(updated,null,2)+';\n');
-    document.querySelector('.guide').open=true;notify('Update exported. Redeploy to share it.');
   };
   select(0);
   $('draft-status').textContent='Documents stay in this browser';

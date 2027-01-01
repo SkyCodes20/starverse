@@ -166,6 +166,7 @@
 
   function updateLevel() {
     const level = muted ? 0 : volume;
+    window.dispatchEvent(new CustomEvent('audio-level',{detail:level}));
     if (output) output.gain.setTargetAtTime(level/100,context.currentTime,.025);
     el('level').textContent=level+'%';
     el('mute').innerHTML=glyph('M3 9h4l5-4v14l-5-4H3Z'+(level ? 'M16 9q3 3 0 6m3-9q6 6 0 12' : 'M16 9l6 6m0-6-6 6'));
@@ -175,15 +176,16 @@
   const active = () => state==='loading' || state==='playing';
   function render() {
     const title = byId(selected)[1];
-    const action = state==='loading' ? 'Cancel' : state==='playing' ? 'Stop' : 'Play';
+    const action = state==='loading' ? 'Cancel' : state==='playing' ? 'Pause' : 'Play';
     panel.dataset.state=state;
     el('title').textContent=title;
     el('play').innerHTML=state==='loading' ? icon('x') : active() ? glyph('M6 6h12v12H6Z') : icon('play');
     el('play').setAttribute('aria-label',action+' '+title);
     el('play').title=action;
-    const message = {error:'Couldn’t play this sound. Try another or check your connection.',loading:'Loading…',playing:'Playing',idle:'Press play or choose a sound.'};
+    const message = {error:'Couldn’t play this sound. Try another or check your connection.',loading:'Loading…',playing:'Playing',paused:'Paused',idle:'Press play or choose a sound.'};
     el('status').textContent=message[state]+(selected==='tones' && state!=='error' ? ' Use stereo headphones · 8 Hz difference.' : '');
     for (const b of el('options').children) b.setAttribute('aria-pressed',b.dataset.sound===selected);
+    window.dispatchEvent(new CustomEvent('audio-update',{detail:{state,title}}));
     launcher.dataset.state=state;
     launcher.title=active() ? title+' · Open audio controls' : 'Focus audio';
     launcher.setAttribute('aria-label',launcher.title);
@@ -200,7 +202,14 @@
     };
     el('options').append(button);
   }
-  el('play').onclick=()=>active() ? stop() : play();
+  el('play').onclick=()=>{
+    if(state==='loading')return stop();
+    if(state==='playing'||state==='paused'){
+      const pause=state==='playing', token=sequence;
+      state=pause?'paused':'playing';render();
+      (pause?context.suspend():context.resume()).catch(()=>{if(sequence===token)stop('error')});
+    } else play();
+  };
   el('volume').oninput=e=>{ volume=Number(e.target.value); muted=false; updateLevel(); remember(); };
   el('mute').onclick=()=>{
     if (!volume) { volume=28; el('volume').value=volume; remember(); muted=false; }
@@ -209,7 +218,7 @@
   };
   el('end').onchange=remember;
   launcher.onclick=()=>{
-    if (!chosen && !active()) selected=suggested();
+    if (!chosen && state==='idle') selected=suggested();
     render();
     panel.showModal();
     panel.scrollTop=0;
@@ -226,11 +235,20 @@
   // Native 'close' can be dispatched a frame later, especially in another tab.
   // React to the actual dialog state for Escape, navigation and the X alike.
   new MutationObserver(()=>{
-    if (desk.open) return;
+    if (desk.open || ['study','garden','revision'].includes(document.body.dataset.page) || document.body.classList.contains('mini-on')) return;
     if (panel.open) panel.close();
     stop();
   }).observe(desk,{attributes:true,attributeFilter:['open']});
   window.addEventListener('pagehide',()=>stop());
+  window.focusAudio={open:launcher.onclick,stop:()=>stop(),toggle:el('play').onclick,
+    volume:value=>{el('volume').value=value;el('volume').dispatchEvent(new Event('input'))},
+    snapshot:()=>({state,title:byId(selected)[1],level:muted?0:volume})};
+  window.addEventListener('hashchange',()=>{
+    if(!desk.open && !location.hash.startsWith('#dsa/solve/') && !document.body.classList.contains('mini-on') && !['study','garden','revision'].includes(document.body.dataset.page)){
+      if(panel.open)panel.close();
+      if(active()||state==='paused')stop();
+    }
+  });
   updateLevel();
   render();
 })();

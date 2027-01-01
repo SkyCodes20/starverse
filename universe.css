@@ -42,7 +42,7 @@ nav a::after{bottom:14px;height:2px}
 .stage{min-height:calc(100svh - 132px);padding:clamp(32px,6.2vh,95px) 22px;grid-template-columns:minmax(0,1fr)}
 #main:focus{outline:none}
 .view{scroll-margin-top:220px}
-.window{width:min(100%,760px);border-radius:18px;box-shadow:0 18px 58px #502b1033,0 2px 7px #3d250d11,inset 0 0 0 1px #fff5;-webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px);min-width:0;animation-duration:.62s;transition:width .45s var(--ease),background-color .35s,border-color .35s,transform .5s var(--ease),opacity .4s;animation-fill-mode:backwards}
+.window{width:min(100%,760px);border-radius:18px;box-shadow:0 18px 58px #502b1033,0 2px 7px #3d250d11,inset 0 0 0 1px #fff5;-webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px);min-width:0;animation-duration:.62s;transition:background-color .35s,border-color .35s,transform .5s var(--ease),opacity .4s;animation-fill-mode:backwards}
 .window-bar{min-height:44px;padding:0 16px;font-size:.96rem}
 .window-dots{gap:1px;margin-left:-3px}
 .window-dots button{padding:0;display:grid;place-items:center;width:19px;height:28px}
@@ -416,3 +416,31 @@ body.looking{height:100svh;overflow:hidden}
 .exploring-next h4 {
   color: var(--accent);
 }
+/* Quick access from the DSA sheets. */
+.study-links {display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,32px);flex-wrap:wrap;font:500 .91rem var(--sans)}
+.study-links a {display:flex;align-items:center;gap:8px;min-height:42px}
+.study-links a:hover {color:var(--accent)}
+.study-links svg {width:19px;height:19px;color:var(--accent)}
+#dsa .study-links {justify-content:flex-start;margin:-8px 0 14px}
+.window {transform-origin:0 0}
+.looking .window {transform-origin:center}
+.window-dots,.intro h1,.intro-copy {transform-origin:left center}
+.tool-loading {color:var(--muted);text-align:center}
+@media(max-width:600px){
+ .study-links {font-size:.82rem;gap:0 12px}
+ .study-links a {gap:5px}
+ .study-links svg {width:16px}
+}
+@media(max-width:375px){
+ .study-links {font-size:.77rem}
+ .study-links svg {display:none}
+}
+
+/* Equal-weight home shortcuts. The two new tiles borrow their world's scenery. */
+#launcher{grid-template-columns:repeat(4,minmax(0,1fr))}
+#launcher a:nth-child(n+7)::after{background-image:var(--landscape);background-size:180% auto;filter:none;mix-blend-mode:normal;opacity:.54;mask-image:linear-gradient(transparent,#000),linear-gradient(90deg,transparent,#000);mask-composite:intersect}
+#launcher a:nth-child(7)::after{background-position:left bottom}
+#launcher a:nth-child(8)::after{background-position:bottom right}
+#launcher a:nth-child(n+7):hover::after{opacity:.9}
+@media(max-width:700px){#launcher{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:365px){#launcher .tile-title{font-size:.92rem}}

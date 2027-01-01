@@ -136,48 +136,49 @@ body:has(.picker[open]) {overflow:hidden}
   #home-socials a {padding:3px 0}
 }
 
-/* Wisteria Eclipse */
-[data-world=wisteria] {
- --bg:#0b0d20; --paper:#151427; --text:#fff3db; --muted:#d6cfe4;
- --accent:#ffbd83; --border:#897797; --wash:#ba88ee; --tint:230deg;
- --serif:Baskerville,Georgia,serif; --edge:100%;
+/* Black Diamond. Silver facets catch light along the rim of each card. */
+[data-world=diamond] {
+ --bg:#030304;--paper:#0d0e10;--surface:#0a0b0ee8;--nav:#040405eb;
+ --text:#fafafa;--muted:#b3b5ba;--accent:#ecf2fc;--border:#60636a;--line:#ffffff26;
+ --wash:#cbd2df;--bar:#ffffff06;--tile:#ffffff06;--tile-hover:#222428;
+ --serif:"Bodoni 72","Didot","Baskerville",Georgia,serif;--edge:94%;--tint:0deg;
+ --shadow:#000b;--focus:#fff;--terminal-bg:#030304;--terminal-text:#eceef2;
 }
-[data-world=wisteria] .window {border-color:#f7d39b9c}
-[data-world=wisteria] [data-page=home] .window {
- background:linear-gradient(115deg,#251425f5,#0e1022f7 48%,#17162df5);
+[data-world=diamond] .window{border-color:#ffffff44;box-shadow:0 18px 90px #000b,inset 0 1px #ffffff20}
+[data-world=diamond] .weather i{width:5px;height:5px;clip-path:polygon(50% 0,62% 40%,100% 50%,62% 60%,50% 100%,38% 60%,0 50%,38% 40%);animation:glint calc(3.8s * var(--rate)) ease-in-out infinite alternate}
+[data-world=diamond] .weather i:nth-child(4n){width:10px;height:10px}
+[data-world=diamond] .world-spark{border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+[data-world=diamond] .intro h1{font-weight:500;letter-spacing:-.045em}
+[data-world=diamond] .window-dots span{background:#73747a;border:1px solid #ffffff47}
+[data-world=diamond] .window-dots button:nth-child(2) span{background:#a5a6a9}
+[data-world=diamond] .window-dots button:nth-child(3) span{background:#e0e1e4}
+[data-world=diamond] .window-bar{font: .68rem var(--mono);text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+[data-world=diamond] .intro-copy{font:400 1rem/1.6 var(--sans);color:#bdbdc4;letter-spacing:.003em}
+[data-world=diamond] .intro h1 em{font-weight:400;color:#fafafd}
+/* Pre-render curved lettering once. Only the single texture rotates. */
+[data-world=diamond] :is(.window,.topbar,.footer){-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-world=diamond] .intro .summit i{display:none}
+[data-world=diamond] .intro .summit{mask-image:none;width:44%;display:grid;place-items:center}
+[data-world=diamond] .intro .summit::before{
+ content:"";height:90%;max-width:82%;aspect-ratio:1;
+ background:url("assets/worlds/orbit.webp") center / contain no-repeat;
+ opacity:.95
 }
-[data-world=wisteria] .summit i:first-child {background:url(assets/worlds/citadel.webp) center right/cover;opacity:1}
-[data-world=wisteria] .intro h1 span {color:#ffa453;text-shadow:0 0 9px #ff5020}
-[data-world=wisteria] .weather i {background:#ffc477;box-shadow:0 0 7px #ff631a;animation-direction:reverse}
-[data-world=wisteria] .weather i:nth-child(even) {width:9px;border-radius:100% 0;background:#e5baff;box-shadow:0 0 6px #c684ff;animation-direction:normal}
-[data-world=wisteria] #launcher a:nth-child(1){--crest:url(assets/worlds/crest1.webp);--ink:#ff9396}
-[data-world=wisteria] #launcher a:nth-child(2){--crest:url(assets/worlds/crest2.webp);--ink:#ffcd81}
-[data-world=wisteria] #launcher a:nth-child(3){--crest:url(assets/worlds/crest3.webp);--ink:#7be6cf}
-[data-world=wisteria] #launcher a:nth-child(4){--crest:url(assets/worlds/crest4.webp);--ink:#e69afa}
-[data-world=wisteria] #launcher a:nth-child(5){--crest:url(assets/worlds/crest5.webp);--ink:#81eaff}
-[data-world=wisteria] #launcher a:nth-child(6){--crest:url(assets/worlds/crest6.webp);--ink:#ff9468}
-[data-world=wisteria] #launcher a{
- align-items:flex-start;justify-content:flex-end;padding:8px 0 10px 10%;
- background:linear-gradient(150deg,color-mix(in srgb,var(--ink) 12%,#090910),#100e1a);
- border-color:color-mix(in srgb,var(--ink) 70%,transparent);
+@media(prefers-reduced-motion:no-preference){
+ [data-world=diamond] body[data-page=home]:not(.motion-off,.looking) .intro .summit::before{animation:type-turn 95s linear infinite}
 }
-[data-world=wisteria] #launcher a::after {
- inset:0 auto auto 0;width:88%;height:70%;max-width:none;aspect-ratio:auto;
- background:var(--crest) left center/contain no-repeat;filter:none;opacity:1;
- mask-image:linear-gradient(to right,black 80%,transparent),linear-gradient(black 84%,transparent);
- mask-composite:intersect;transform-origin:left center;mix-blend-mode:lighten
-}
-[data-world=wisteria] #launcher a:is(:hover,:focus-visible){box-shadow:0 0 16px color-mix(in srgb,var(--ink) 22%,transparent);border-color:var(--ink)}
-[data-world=wisteria] #launcher a:hover::after{transform:scale(1.04)}
-[data-world=wisteria] #launcher .tile-desc {display:none}
-[data-world=wisteria] #launcher .tile-icon{position:absolute;right:7%;top:10%;color:var(--ink)}
-[data-world=wisteria] #launcher .tile-icon svg{display:none}
-[data-world=wisteria] #launcher .tile-icon::before{content:"↗"}
-[data-world=wisteria] #launcher .tile-title{font:600 clamp(16px,1.7vw,25px)/1.1 var(--serif)}
-@media(min-width:960px){
- [data-world=wisteria] .world-image{background-size:100% max(100%,50vw);background-position:center}
- [data-world=wisteria] [data-page=home] .window:not(.expanded){width:min(61vw,960px)}
-}
-@media(max-width:959px){
- [data-world=wisteria] .intro .summit i:first-child{background-image:var(--landscape)}
+@keyframes type-turn{to{transform:rotate(360deg)}}
+[data-world=diamond] #launcher a{border:1px solid #ffffff20;background:linear-gradient(146deg,#ffffff0c,#ffffff02);padding:17px;align-items:flex-start;justify-content:space-between;box-shadow:inset 0 1px #ffffff0c;border-radius:15px}
+[data-world=diamond] #launcher a::after{content:'↗';background:none;color:#9a9aa2;inset:10px 14px auto auto;filter:none;mask-image:none;opacity:.85;width:auto;aspect-ratio:auto;mix-blend-mode:normal;transition:transform .28s}
+[data-world=diamond] #launcher a:is(:hover,:focus-visible)::after{transform:translate(2px,-2px);color:white}
+[data-world=diamond] #launcher a:is(:hover,:focus-visible){border-color:#ffffff80;background:linear-gradient(125deg,#fff2,#fff0 84%);box-shadow:0 6px 18px #0005}
+[data-world=diamond] #launcher .tile-title{font:500 1rem/1.2 var(--sans);letter-spacing:-.02em}
+[data-world=diamond] #launcher .tile-icon svg{stroke-width:1.25;width:27px;height:27px}
+[data-world=diamond] .world-image{background-position:center}
+@media(max-width:700px){
+ [data-world=diamond] .world-image{background-position:10% center}
+ [data-world=diamond] #launcher a{padding:13px 10px}
+ [data-world=diamond] #launcher .tile-title{font-size:.87rem}
+ [data-world=diamond] .intro .summit{top:0;height:64%;width:51%}
+ [data-world=diamond] .intro-copy{font-size:.92rem}
 }

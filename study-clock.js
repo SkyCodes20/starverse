@@ -1,6 +1,10 @@
 // One active countdown. Keep its deadline on the starting problem, even if
 // a different notebook is on screen. Pauses update one stable history row.
-window.createStudyClock = ({desk,el,feedback,onHistory}) => {
+window.studyClock = (() => {
+  const desk=document.getElementById('desk');
+  const el=name=>document.getElementById('desk-'+name);
+  const inCenter=()=>(['study','garden','revision'].includes(document.body.dataset.page)||document.body.classList.contains('mini-on')) && !desk.open;
+  const feedback=message=>window.dispatchEvent(new CustomEvent('timer-feedback',{detail:message}));
   const store=window.studyStore;
   const $=name=>document.getElementById('timer-'+name);
   const panel=document.getElementById('clock-dialog');
@@ -53,11 +57,18 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
       lastTitle='';
     }
   }
-  function render(){
-    if(!clock)return;
+  function snapshot(){
+    if(!clock)return null;
     const left=remaining(clock),seconds=Math.ceil(left/1000);
     const text=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+    return {text,left,phase:clock.phase,name:names[clock.phase],minutes:clock.minutes,owner,
+      running:!!clock.end,started:clock.started,elapsed:used(clock),settings,rounds};
+  }
+  function render(){
+    if(!clock)return;
+    const current=snapshot(), {text,left}=current;
     title(clock.end?text:'');
+    if(inCenter()||desk.open)window.dispatchEvent(new CustomEvent('timer-update',{detail:current}));
     if(!desk.open)return;
     el('countdown').textContent=text;
     el('run').style.setProperty('--elapsed',(1-left/(clock.minutes*60000))*360+'deg');
@@ -70,7 +81,7 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     el('run').title=action+' '+names[clock.phase].toLowerCase()+' timer';
     el('run').setAttribute('aria-label',el('run').title);
     const label=[clock.phase!=='focus'||settings.mode==='pomo'?names[clock.phase]:'',
-      owner!==viewed?'LC '+owner:''].filter(Boolean).join(' · ');
+      owner!==viewed?(owner?'LC '+owner:'Study Center'):''].filter(Boolean).join(' · ');
     el('owner').hidden=!label;
     el('owner').textContent=label;
     el('owner').title='Focus time is logged under the starting problem';
@@ -96,8 +107,9 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
       fields.events=rest.sort((a,b)=>b.at-a.at);
     }
     store.save(owner,fields);
+    window.memories.sync(clock.phase==='focus'?clock.end:0);
     write(ownerKey,clock.started||clock.phase!=='focus'||settings.mode==='pomo'?owner:null);
-    if(fields.events)onHistory(owner);
+    if(fields.events)window.dispatchEvent(new CustomEvent('timer-history',{detail:owner}));
     controls();
   }
   function tick(){
@@ -114,7 +126,7 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     // Do not invent study sessions while the browser was closed or asleep.
     const timely=Date.now()-ended.end<5000;
     if(settings.mode==='simple' && focus)clock.left=0;
-    if(settings.mode==='pomo' && settings.auto && timely && desk.open){
+    if(settings.mode==='pomo' && settings.auto && timely && (desk.open || inCenter())){
       clock.started=Date.now();
       clock.end=clock.started+clock.left;
     }
@@ -122,16 +134,16 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     if(focus)desk.dispatchEvent(new Event('focus-finished'));
     if(timely)chime();
     if(panel.open)fields();
-    if(desk.open)feedback(names[ended.phase]+' complete');
+    if(desk.open || inCenter())feedback(names[ended.phase]+' complete');
   }
   function attach(id){
     viewed=Number(id);
-    if(clock && (clock.end || owner===viewed || clock.phase!=='focus')){
+    if(clock && (clock.end || clock.started || owner===viewed || clock.phase!=='focus')){
       tick();controls();return;
     }
     owner=viewed;
     const prior=store.get(owner).clock;
-    if(prior && (prior.end||prior.started||prior.phase && prior.phase!=='focus'||prior.left!==prior.minutes*60000)){
+    if(prior && (prior.end||prior.started||prior.phase && prior.phase!=='focus')){
       clock={phase:'focus',...prior};
       if(!clock.started && (clock.end || clock.left>0 && clock.left<clock.minutes*60000))
         clock.started=Math.max(1,(clock.end||Date.now()+clock.left)-clock.minutes*60000);
@@ -139,15 +151,16 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     tick();controls();
   }
   function recover(){
-    if(clock?.end)return;
+    if(clock?.end || clock?.started || (clock && document.body.classList.contains('mini-on')))return;
     const ref=read(ownerKey);
-    const rows=Object.entries(store.entries());
+    const rows=Object.entries({...store.entries(),0:store.get(0)});
     const active=rows.find(([id,item])=>Number(id)===ref && item.clock?.end) ||
       rows.find(([,item])=>item.clock?.end) ||
-      rows.find(([id,item])=>Number(id)===ref && item.clock?.phase && item.clock.phase!=='focus');
+      rows.find(([id,item])=>Number(id)===ref && (item.clock?.started || item.clock?.phase && item.clock.phase!=='focus'));
     if(active){clock=null;attach(Number(active[0]));}
+    else if(!desk.open)clock=null;
   }
-  el('run').onclick=()=>{
+  function toggle(){
     unlock();
     if(clock.end){
       const left=remaining(clock);
@@ -175,6 +188,7 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     if(old?.started && old.phase==='focus') save('partial',old);
     else save();
   }
+  el('run').onclick=toggle;
   el('reset').onclick=()=>restart();
   el('duration').onchange=()=>{
     settings={...settings,focus:Number(el('duration').value)};
@@ -182,6 +196,7 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
   };
   function fields(){
     $('cycle').hidden=$('mode').value!=='pomo';
+    $('cycle').querySelectorAll('input').forEach(node=>node.disabled=$('cycle').hidden);
     $('skip').hidden=clock.phase==='focus';
     $('info').textContent='Choose 1–180 focus minutes. Changing mode or duration saves your elapsed focus time and resets the timer. Breaks don’t count as study time.';
   }
@@ -200,6 +215,7 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
     e.preventDefault();
     const next={mode:$('mode').value,auto:$('auto').checked,chime:$('chime').checked};
     for(const key of ['focus','short','long','rounds'])next[key]=Number($(key).value);
+    if(next.mode==='simple')for(const key of ['short','long','rounds'])next[key]=settings[key];
     if(!valid(next))return;
     const reset=['mode','focus','short','long','rounds'].some(k=>settings[k]!==next[k]);
     settings=next;write(settingsKey,next);panel.close();
@@ -214,5 +230,16 @@ window.createStudyClock = ({desk,el,feedback,onHistory}) => {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
   window.addEventListener('pagehide',()=>{clearInterval(interval);title('');});
   window.addEventListener('pageshow',()=>{if(clock){tick();controls();}});
-  return {attach,elapsed,format,recover};
-};
+  recover();
+  if(clock?.end)window.memories.sync(clock.phase==='focus'?clock.end:0);
+  function startFocus(minutes){
+    attach(0);
+    if(clock.started||clock.phase!=='focus'){
+      feedback('Finish or reset the current session first.');return;
+    }
+
+    settings={...settings,focus:minutes};write(settingsKey,settings);restart();toggle();
+  }
+  return {startFocus,attach,elapsed,format,recover,snapshot,toggle,reset:()=>restart(),
+    configure:el('settings').onclick};
+})();

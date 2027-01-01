@@ -10,7 +10,9 @@
     ['tokyo','Rainy Tokyo','dark'],
     ['sakura','Sakura Dreams','light'],
     ['autumn','Crimson Autumn','dark'],
-    ['wisteria','Wisteria Eclipse','dark']
+    ['diamond','Black Diamond','dark'],
+    ['horizon','Cosmic Horizon','dark'],
+    ['localhost','localhost','dark']
   ].map(([id,name,mode]) => ({
     id,name,mode,src:'assets/'+(id===mode ? '' : 'worlds/')+id+'.webp'
   }));
@@ -18,8 +20,9 @@
   function write(key,value) { try { localStorage.setItem(key,value); } catch {} }
   const selected = {};
   for (const mode of ['light','dark']) {
-    const saved = read('starverse.world.'+mode);
-    selected[mode] = worlds.find(w=>w.id===saved && w.mode===mode) || worlds.find(w=>w.id===mode);
+    const old = read('starverse.world.'+mode);
+    const saved = old==='wisteria'?'diamond':old;
+    selected[mode] = worlds.find(w=>w.id===saved && w.mode===mode) || worlds.find(w=>w.id===(mode==='dark'&&!read('universe-theme')?'horizon':mode));
   }
   const saved = read('universe-theme');
   let explicit = saved==='light' || saved==='dark';

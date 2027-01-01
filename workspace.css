@@ -287,3 +287,44 @@ html:has(#desk[open]),body:has(#desk[open]) {overflow:hidden}
   #desk-query::placeholder {font-size:.78rem}
   .problem-filters select {font-size:1rem}
 }
+
+#desk-question{margin:0 var(--gutter) 16px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--tile);font-size:.96rem;line-height:1.6;overflow-wrap:anywhere}
+#desk-question summary{cursor:pointer;font-weight:600;color:var(--accent)}
+#desk-question p{margin:10px 0}
+#desk-question small{color:var(--muted)}
+#desk-prompt{white-space:pre-line;max-width:78ch}
+#desk-statement:not([hidden]),#desk-limits strong{display:block;margin-top:1em}
+#desk-example{white-space:pre-wrap;font:.87rem/1.6 var(--mono)}
+#desk-example div{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-block:12px}
+#desk-example small{display:block;font:.85rem/1.5 var(--sans)}
+#desk-example strong{font:600 .95rem var(--sans);color:var(--accent)}
+#desk-example p:not(.example-detail){display:grid;grid-template-columns:7ch minmax(0,1fr);gap:8px;margin:5px 0}
+#desk-example b{color:var(--muted);font-weight:500}
+#desk-example code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+#desk-example p.example-detail{font:.94rem/1.55 var(--sans);margin:10px 0 0;border-top:1px solid var(--line);padding-top:9px;max-width:80ch;white-space:normal}
+#desk-limits li{font-size:.92rem;overflow-wrap:anywhere}
+@media(max-width:480px){
+ #desk-example div{padding:11px}
+ #desk-example p:not(.example-detail){display:block}
+ #desk-example b{display:block}
+}
+#desk-limits ul{padding-left:20px;margin:5px 0}
+#desk-limits li{margin:3px 0}
+
+/* Keep the problem heading readable across lines, including long names. */
+#desk-heading {
+  display:inline; font:inherit; color:inherit; padding:0;
+  background:linear-gradient(var(--accent),var(--accent)) left bottom/0% 1px no-repeat;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+  transition:background-size .23s;
+}
+#desk-heading::after {
+  content:"↗"; display:inline-block; margin-left:.3em; vertical-align:.32em;
+  color:var(--accent); font:400 .52em var(--sans); opacity:0;
+  transform:translate(-3px,3px); transition:opacity .2s,transform .2s;
+}
+#desk-heading:is(:hover,:focus-visible) {background-size:100% 1px}
+#desk-heading:is(:hover,:focus-visible)::after {opacity:1;transform:none}
+@media(hover:none){#desk-heading::after{opacity:.8;transform:none}}
+@media(prefers-reduced-motion:reduce){#desk-heading,#desk-heading::after{transition:none}}
+.motion-off #desk-heading,.motion-off #desk-heading::after{transition:none}

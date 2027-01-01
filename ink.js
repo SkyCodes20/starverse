@@ -95,7 +95,7 @@ window.Ink = (() => {
     (clear?dialog.querySelector('button'):label).focus();
   }
 
-  function board({canvas,bar,hint,undo,redo,clear,png,palette,save,home=false}) {
+  function board({canvas,bar,hint,undo,redo,clear,png,palette,save,home=false,filename}) {
     const ctx=canvas.getContext('2d'), width=home?1500:1440, height=900;
     const colors=()=>home?palette:palette.map(key=>getComputedStyle(canvas).getPropertyValue(key).trim());
     let inks=colors(), selected=0, tool='pen', penOnly=false, lines=[], future=[], past=[];
@@ -178,7 +178,7 @@ window.Ink = (() => {
         canvas.width=w;canvas.height=h;ctx.setTransform(w/width,0,0,h/height,0,0);draw();
       }
     }
-    new ResizeObserver(resize).observe(canvas);
+    const observer=new ResizeObserver(resize);observer.observe(canvas);
     window.addEventListener('resize',resize);
     function apply(next) {lines=next;save(lines);draw();}
     function change(next) {
@@ -199,7 +199,7 @@ window.Ink = (() => {
       out.fillStyle=home?'#fcf4e4':getComputedStyle(canvas).getPropertyValue('--paper');
       out.fillRect(0,0,copy.width,copy.height);out.drawImage(canvas,0,0);
       const a=document.createElement('a');
-      a.download=home?'ink-sketch.png':'starverse-'+$('desk-id').textContent.slice(3)+'.png';
+      a.download=filename||(home?'ink-sketch.png':'starverse-'+$('desk-id').textContent.slice(3)+'.png');
       a.href=copy.toDataURL('image/png');a.click();
     };
     function point(e) {
@@ -257,13 +257,14 @@ window.Ink = (() => {
     }
     canvas.onpointerup=e=>{if(stroke&&e.pointerId===pointer)move(e);finish(e);};
     canvas.onpointercancel=canvas.onlostpointercapture=finish;
-    window.addEventListener('pagehide',()=>finish());
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();});
+    const pagehide=()=>finish(),visibility=()=>{if(document.hidden)finish()};
+    window.addEventListener('pagehide',pagehide);
+    document.addEventListener('visibilitychange',visibility);
     function load(items) {
       version++;lines=items;past=[];future=[];stroke=null;inks=colors();resize();draw();
     }
     load([]);
-    return {load,finish,refresh(){inks=colors();draw();},color(i){select(tool==='eraser'?'pen':tool,i);}};
+    return {load,finish,destroy(){finish();observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('pagehide',pagehide);document.removeEventListener('visibilitychange',visibility);version++;},refresh(){inks=colors();draw();},color(i){select(tool==='eraser'?'pen':tool,i);}};
   }
   return {board,validate,ready,saveHome,mergeHome,home:()=>current,warning:()=>state===error?error:''};
 })();

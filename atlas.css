@@ -1,0 +1,107 @@
+/* The Atlas is intentionally independent from constellation atlas-bar classes. */
+body[data-page=atlas] .window.window{width:min(100%,1080px)}
+body[data-page=atlas] .window.window.expanded{width:min(100%,1400px)}
+body[data-page=atlas] .stage{padding-block:clamp(18px,3.2vh,45px);align-items:start}
+#atlas{min-width:0}
+.learn-label{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font:12px var(--mono);color:var(--muted);margin-bottom:10px}
+.learn-label a:hover{color:var(--accent);text-decoration:underline}
+.learn-hero{position:relative;display:flex;align-items:center;min-height:143px;isolation:isolate;padding:12px 0 24px}
+.learn-hero>div:first-child{max-width:70%;z-index:1}
+.learn-hero h2,.learn-heading h2{font:500 clamp(37px,5vw,65px)/1.04 var(--serif);letter-spacing:-.045em;margin:0 0 8px}
+.learn-hero h2 span,.learn-heading h2 span{color:var(--accent)}
+.learn-hero p,.learn-heading p{font:italic clamp(16px,2vw,22px)/1.38 var(--serif);color:var(--muted);margin:0}
+.learn-book{width:180px;aspect-ratio:1;position:absolute;right:0;top:-20px;background:url(assets/portals.webp) 50% 100%/300% 200%;border-radius:50%;mask-image:radial-gradient(ellipse,black 24%,#0009 51%,transparent 71%);opacity:.87}
+.learn-search{display:flex;align-items:center;gap:11px;background:var(--tile);border:1px solid var(--line);border-radius:11px;padding:9px 13px;margin:10px 0 20px}
+.learn-search:focus-within{border-color:var(--accent)}
+.learn-search span{color:var(--muted)}
+.learn-search svg{width:18px;height:18px}
+.learn-search input{font:16px var(--sans);background:none;border:0;outline:none;flex:1;min-width:0;color:var(--text);padding:6px 0}
+.learn-search input:focus-visible{outline:none}
+.learn-search input::-webkit-search-cancel-button{display:none}
+.learn-search button{font-size:21px;line-height:1;color:var(--muted)}
+.learn-chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.learn-chapter{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:177px;border-radius:13px;border:1px solid var(--line);background:var(--tile);transition:transform .25s,border-color .25s}
+.learn-chapter:is(:hover,:focus-visible){transform:translateY(-3px);border-color:var(--accent)}
+.learn-illustration{height:95px;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;color:var(--accent);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 12%,transparent),transparent 75%);border-bottom:1px solid var(--line)}
+.learn-illustration canvas{display:block;width:min(100%,200px);height:auto;max-height:100%;transition:transform .35s var(--ease)}
+@media (prefers-reduced-motion:no-preference){body:not(.motion-off) .learn-chapter:hover canvas{transform:scale(1.055)}}
+.learn-chapter-text{padding:15px 30px 15px 15px}
+.learn-chapter h3{font:500 21px/1.15 var(--serif);margin:0 0 6px}
+.learn-chapter p{color:var(--muted);font:13px/1.45 var(--sans);margin:0}
+.learn-arrow{position:absolute;bottom:14px;right:13px;color:var(--accent)}
+.learn-heading{padding:12px 0 13px}
+.learn-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:19px}
+.learn-tabs a{font:13px var(--sans);border-radius:999px;border:1px solid var(--line);padding:7px 12px;background:var(--tile)}
+.learn-tabs a:is([aria-current=page],:hover,:focus-visible){color:var(--accent);border-color:var(--accent)}
+.learn-intro{color:var(--muted);font-size:15px;margin:0 0 14px;max-width:90ch}
+.learn-result-count{font:12px var(--mono);color:var(--muted);margin:0 0 9px}
+.learn-table-wrap{border:1px solid var(--line);border-radius:11px;overflow-x:auto}
+.learn-table{width:100%;border-collapse:collapse;text-align:left;font:13px/1.45 var(--sans)}
+.learn-table th,.learn-table td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.learn-table thead th{background:var(--bar);color:var(--muted);font-size:11px;white-space:normal}
+.learn-table tbody th{font-weight:500;min-width:128px}
+.learn-table tbody td{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.learn-table tr:last-child td{border-bottom:0}
+.learn-expand{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;font:600 13px/1.4 var(--sans);width:100%;color:var(--text)}
+.learn-expand span{color:var(--accent);flex:none;font-size:16px}
+.learn-expand:hover{color:var(--accent)}
+.learn-table .learn-detail td{padding:0;background:var(--tile);font:14px/1.6 var(--sans)}
+.learn-explanation{padding:14px 17px}
+.learn-explanation p{margin:0 0 10px}
+.learn-code{contain:inline-size;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper);margin:12px 0}
+.learn-code>div{display:flex;align-items:center;justify-content:space-between;background:var(--bar);padding:6px 11px;font:12px var(--mono);color:var(--muted)}
+.learn-copy{font:12px var(--sans);color:var(--accent);padding:5px}
+.learn-copy:hover{text-decoration:underline}
+.learn-code pre{white-space:pre;margin:0;padding:13px;max-width:100%;overflow:auto;font:12.5px/1.6 var(--mono);tab-size:4}
+.learn-share{font:12px var(--sans);color:var(--accent)}
+.learn-share:hover{text-decoration:underline}
+.learn-notes,.learn-growth{margin-top:25px}
+.learn-notes h3,.learn-growth h3{font:500 24px var(--serif);margin:0 0 10px}
+.learn-notes details{border-bottom:1px solid var(--line);padding:10px 0}
+.learn-notes summary{cursor:pointer;font:500 14px/1.5 var(--sans)}
+.learn-notes p,.learn-growth p{font-size:14px;color:var(--muted);margin:8px 0 12px}
+.learn-growth{padding:18px;border:1px solid var(--line);background:var(--tile);border-radius:12px}
+.learn-growth label{display:flex;justify-content:space-between;font-size:14px}
+.learn-growth output{font:16px var(--mono);color:var(--accent)}
+.learn-growth input{width:100%;accent-color:var(--accent);margin:9px 0 15px}
+.learn-growth-row{display:grid;grid-template-columns:68px minmax(40px,1fr) 128px;align-items:center;gap:12px;font:12px var(--mono);margin:10px 0}
+.learn-growth-row>span:last-child{text-align:right}
+.learn-track{background:var(--line);border-radius:8px;height:8px;overflow:hidden}
+.learn-track i{height:100%;background:var(--accent);display:block;border-radius:8px}
+.learn-practice{margin-top:23px;display:flex;justify-content:flex-end}
+.learn-practice a{color:var(--accent);font-size:14px}
+.learn-results{display:grid;gap:4px}
+.learn-results a{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 4px}
+.learn-results a:hover{color:var(--accent)}
+.learn-results strong,.learn-results small{display:block}
+.learn-results small{font:12px var(--mono);color:var(--muted)}
+@media(max-width:840px){.learn-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}.learn-table td,.learn-table th{padding:10px 8px}}
+@media(max-width:600px){
+ body[data-page=atlas] .stage{padding:15px 10px}
+ body[data-page=atlas] .window-content{padding:16px 13px}
+ .learn-hero{min-height:108px;padding-bottom:10px}
+ .learn-hero>div:first-child{max-width:80%}
+ .learn-book{width:110px;right:-6px;top:0;opacity:.6}
+ .learn-chapters{gap:8px}
+ .learn-chapter{min-height:151px}
+ .learn-illustration{height:77px}
+ .learn-chapter h3{font-size:18px}
+ .learn-chapter p{font-size:12px}
+ .learn-chapter-text{padding:10px 19px 10px 10px}
+ .learn-arrow{right:7px;bottom:10px}
+ .learn-tabs{gap:5px}
+ .learn-tabs a{font-size:12px;padding:6px 9px}
+ .learn-table-wrap{overflow:visible}
+ .learn-table,.learn-table tbody,.learn-table tr{display:block;width:100%}
+ .learn-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .learn-table tbody tr:not(.learn-detail){padding:6px 10px 10px;border-bottom:1px solid var(--line)}
+ .learn-table :is(th,td){display:block;width:auto;min-width:0;padding:6px 0;border-bottom:0}
+ .learn-table tbody tr:not(.learn-detail) td{display:flex;justify-content:space-between;gap:20px;text-align:right}
+ .learn-table tbody tr:not(.learn-detail) td::before{content:attr(data-label);color:var(--muted);font:12px var(--sans);text-align:left;flex:none;max-width:48%}
+ .learn-table .learn-detail td{border-bottom:1px solid var(--line)}
+ .learn-explanation{padding:11px}
+ .learn-growth{padding:12px}
+ .learn-growth-row{grid-template-columns:52px minmax(25px,1fr) 98px;gap:8px;font-size:11px}
+}
+.motion-off .learn-chapter{transition:none}
+@media(prefers-reduced-motion:reduce){.learn-chapter{transition:none}}

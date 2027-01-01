@@ -16,6 +16,35 @@
   const sectionNames = {A:'Core practice', B:'Extra practice', C:'Checkpoint', D:'Revisit in later sheets'};
   let sheets, problems, allIds, loading, sheet, topic, matches, lastPick;
   let records = {};
+  // Group exactly as the map does. A repeated problem belongs to its first sheet.
+  let constellations=[], awards={};
+  function readAwards(raw) {
+    const result={};
+    if(!raw || typeof raw!=='object')return result;
+    for(const {num} of sheets){
+      const a=raw[num];
+      if(a && typeof a.date==='string' && /^\d{4}-\d\d-\d\dT/.test(a.date) &&
+         Number.isFinite(Date.parse(a.date)) && typeof a.seen==='boolean')
+        result[num]={date:a.date,seen:a.seen};
+    }
+    return result;
+  }
+  function unlock(){
+    let changed=false;
+    constellations.forEach(({num,ids})=>{
+      if(!awards[num] && ids.length && ids.every(id=>records[id]?.solved)){
+        awards[num]={date:new Date().toISOString(),seen:false};
+        changed=true;
+      }
+    });
+    return changed;
+  }
+  function claim(num){
+    if(!awards[num]||awards[num].seen)return false;
+    awards[num].seen=true;
+    saveProgress();
+    return true;
+  }
   let storageBlocked = false;
   let warning = '';
 
@@ -34,15 +63,17 @@
       });
       book.ids = unique(book.topics.flatMap(part=>part.ids));
     });
+    const seen=new Set();
+    constellations=sheets.map(book=>({num:book.num,ids:book.ids.filter(id=>!seen.has(id)&&seen.add(id))}));
     try { recent = Number(localStorage.getItem(resumeKey)); } catch {}
-    return Promise.all([store.open(),Ink.ready]).then(()=>{loadProgress();desk.ready();});
+    return Promise.all([store.open(),Ink.ready]).then(()=>{loadProgress();});
   }
 
   // Both downloads and local storage use the same versioned format.
   function decode(text, backup=false) {
     const data = JSON.parse(text);
     const isObject = obj => obj && typeof obj === 'object' && !Array.isArray(obj);
-    if (data?.format !== format || !(data.version===1 || backup && [2,3].includes(data.version)) || !isObject(data.records)) throw Error();
+    if (data?.format !== format || !(data.version===1 || backup && [2,3,4,5,6,7,8].includes(data.version)) || !isObject(data.records)) throw Error();
     const clean = {};
     for (const [key, item] of Object.entries(data.records)) {
       if (!Object.hasOwn(problems,key) || !isObject(item) || typeof item.solved !== 'boolean' ||
@@ -51,15 +82,19 @@
     }
     if (!backup) return clean;
     const work = data.version>=2 ? store.validate(data.work,problems) : {};
-    const drawing=data.version===3?Ink.validate(data.sketchbook,true):[];
-    return {clean,work,drawing};
+    const drawing=data.version>=3?Ink.validate(data.sketchbook,true):[];
+    if(data.version>=3 && data.center!==undefined)work[0]=store.validateCenter(data.center);
+    return {clean,work,drawing,reviews:data.version>=5?reviewStore.validate(data.reviews):null,memories:data.version>=4?window.memories.validate(data.memories):null,awards:readAwards(data.awards)};
   }
   function encode(backup=false) {
-    const data = {format,version:1,savedAt:new Date().toISOString(),records};
+    const data = {format,version:1,savedAt:new Date().toISOString(),records,awards};
     if (backup) {
-      data.version = 3;
+      data.version = 8;
+      data.reviews=reviewStore.backup();
+      data.memories=window.memories.backup();
       data.sketchbook=Ink.home();
       data.work = store.entries();
+      data.center=store.get(0);
     }
     return JSON.stringify(data);
   }
@@ -67,8 +102,10 @@
     try {
       const raw = localStorage.getItem(storageKey);
       records = raw ? decode(raw) : {};
+      awards = raw ? readAwards(JSON.parse(raw).awards) : {};
       storageBlocked = false;
       warning = '';
+      if(unlock())saveProgress();
     } catch {
       storageBlocked = true;
       warning = 'Saved progress could not be opened. Changes are temporary. Export a JSON backup before leaving.';
@@ -95,9 +132,10 @@
     const entry = {solved:false,bookmark:false,note:'',...records[id],...change};
     if (entry.solved || entry.bookmark || entry.note) records[id] = entry;
     else delete records[id];
+    if(change.solved)unlock();
     saveProgress();
   }
-  function merge(imported) {
+  function merge(imported, unlocked) {
     // A backup can add check marks and bookmarks. It never clears existing progress.
     const next = {...records};
     for (const [id, item] of Object.entries(imported)) {
@@ -110,6 +148,12 @@
       next[id] = {solved:current.solved || item.solved,bookmark:current.bookmark || item.bookmark,note};
     }
     records = next;
+    for(const [num,incoming] of Object.entries(unlocked)){
+      const old=awards[num];
+      awards[num]=old?{date:Date.parse(old.date)<Date.parse(incoming.date)?old.date:incoming.date,
+        seen:old.seen||incoming.seen}:incoming;
+    }
+    unlock();
     saveProgress();
   }
   const count = ids => ids.reduce((sum,id)=>sum+Number(!!records[id]?.solved),0);
@@ -227,8 +271,11 @@
     const part = parts.find(t=>t.patterns.some(g=>key ? g.key===key : g.ids.includes(id))) ||
       sheets.flatMap(book=>book.topics).find(t=>t.ids.includes(id));
     const original=id;
+    const origin=location.hash.startsWith('#dsa/solve/')?history.state?.from||'#dsa':location.hash;
+    if(!location.hash.startsWith('#dsa/solve/'))history.pushState({from:origin},'', '#dsa/solve/'+id);
     function select(next) {
       id=recent=next;
+      if(location.hash!=='#dsa/solve/'+id)history.replaceState({from:origin},'','#dsa/solve/'+id);
       try { localStorage.setItem(resumeKey,String(id)); } catch {}
     }
     select(id);
@@ -241,6 +288,7 @@
       update:change=>update(id,change),
       warning:()=>warning,
       done:()=>{
+        if(document.body.dataset.page==='stars'){window.starMap.show(id);return;}
         if (!location.hash.startsWith('#dsa') || (!randomPick && !control.isConnected)) return;
         render(true);
         const target = key ? find('[data-key="'+key+'"] .desk-open[data-work="'+original+'"]') :
@@ -254,7 +302,7 @@
     const resume = Object.hasOwn(problems,recent);
     const id = resume ? recent : sheets[0].ids.find(i=>!records[i]?.solved) || sheets[0].ids[0];
     return '<button class="desk-start" data-work="'+id+'">'+icon('window')+
-      '<span><strong>'+(resume?'Resume workspace':'Open workspace')+'</strong>'+
+      '<span><strong>'+(resume?'Continue':'Open workspace')+'</strong>'+
       '<small>'+id+'. '+escape(problems[id].name)+'</small></span>'+icon('arrow')+'</button>';
   }
   function groupHTML({book,part,group,items},open) {
@@ -351,10 +399,10 @@
   }
   function backups() {
     show('Progress & backups',
-      '<p>JSON includes your progress, notes, code, Home Sketchbook, problem drawings, timer and history. These stay in this browser on this site. Make a backup before clearing browser data or changing sites.</p>'+
+      '<p>JSON includes your progress, constellation unlocks, notes, code, Inkbook, problem drawings, Study Center timer, history, garden, revision attempts, drafts and Time Capsules. Sealed letters are readable in the file. Keep it private. These stay in this browser on this site. Make a backup before clearing browser data or changing sites.</p>'+
       '<div class="backup-actions">'+button('export','Export JSON','download','solid')+
       button('import','Import JSON',null,'outline')+'<input type="file" accept=".json,application/json" hidden></div>'+
-      '<p>Home Sketchbook is included. A nonempty local drawing is kept on import. Older JSON backups still work. Import combines progress, notes and history. Your current sketch, code, complexity fields and timer win if they differ.</p>'+
+      '<p>Inkbook is included. A nonempty local drawing is kept on import. Older JSON backups still work. Import combines progress, notes and history. Your current sketch, code, complexity fields, revision drafts, active tree and timer win if they differ.</p>'+
       '<p class="import-message" role="status"></p><hr><p>CSV includes your notes. The PNG summary only shows counts.</p>'+
       '<div class="backup-actions">'+button('csv','Spreadsheet (.csv)','download')+button('png','Progress card (.png)','download')+'</div>');
     const file=modal.querySelector('input');
@@ -367,7 +415,9 @@
         if (selected.size>128000000) throw Error();
         const incoming=decode(await selected.text(),true);
         if (!modal.open || !file.isConnected) return;
-        merge(incoming.clean);
+        if(incoming.reviews)reviewStore.merge(incoming.reviews);
+        if(!window.memories.merge(incoming.memories))throw Error();
+        merge(incoming.clean,incoming.awards);
         const conflicts = store.merge(incoming.work)+Ink.mergeHome(incoming.drawing);
         desk.ready();
         render(true);
@@ -412,7 +462,7 @@
     function label(text,x,y,font,token) {
       ctx.font=font;ctx.fillStyle=color(token);ctx.fillText(text,x,y);
     }
-    label('MY LITTLE UNIVERSE    /    '+new Date().toLocaleDateString('en-GB'),74,87,'22px monospace','muted');
+    label('STARVERSE    /    '+new Date().toLocaleDateString('en-GB'),74,87,'22px monospace','muted');
     label('DSA Journey.',72,192,'76px Georgia','text');
     label(count(allIds)+' / '+allIds.length+' solved',786,186,'32px monospace','accent');
     sheets.forEach((book,i)=>{
@@ -432,7 +482,7 @@
     close:()=>modal.close(),
     again:()=>random(),
     revision:()=>random(true),
-    export:()=>saveFile('backup.json',new Blob([encode(true)],{type:'application/json'})),
+    export:()=>{try{saveFile('backup.json',new Blob([encode(true)],{type:'application/json'}))}catch{modal.querySelector('.import-message').textContent='Could not read saved data. No backup was created.'}},
     import:()=>modal.querySelector('input[type=file]').click(),
     csv:spreadsheet, png:progressCard
   };
@@ -494,6 +544,7 @@
       loadProgress();
       showWarning();
       desk.showProgress();
+      if(document.body.dataset.page==='stars')window.starMap?.show();
       if (find('#patterns') && !document.getElementById('desk').open) render(true);
     }
   });
@@ -502,19 +553,30 @@
     if (document.getElementById('desk').open) document.getElementById('desk').close();
     if (modal.open) modal.close();
     const [view,s,t]=location.hash.slice(1).split('/');
-    if (view!=='dsa') return;
+    if (view!=='dsa' && view!=='stars' && view!=='revision') return;
     if (loading) return;
     if (!sheets) {
       loading=true;
-      setUp().then(()=>{ loading=false; route(); });
+      window.practiceReady=setUp().then(()=>{ loading=false; route(); });
+      return;
+    }
+    if(view==='revision')return;
+    if(view==='stars'){
+      sheet=topic=null;
+      window.starMap?.show();
       return;
     }
     sheet=sheets[Number(s)-1];
     topic=sheet && (sheet.topics[Number(t)-1]||sheet.topics[0]);
     displayForm();
     if(s==='backups') backups();
-    if (topic) document.title=topic.name+' · DSA Journey · Sarthak Agarwal';
+    if(s==='solve'){
+      if(problems[+t])launch(+t,root);
+      else {location.hash='dsa';ask('Problem unavailable','That problem is outside the STARVERSE sheets.', 'OK',0,0,true)}
+    }
+    if (topic) document.title=topic.name+' · DSA Journey · STARVERSE';
   }
+  window.starProgress=()=>sheets && !loading ? {sheets,problems,records,warning,launch,awards,claim} : null;
   window.addEventListener('hashchange',route);
   route();
 })();

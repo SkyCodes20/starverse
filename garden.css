@@ -1,0 +1,68 @@
+/* Full-page reading and study routes keep the scenery around the content. */
+body:is([data-page=atlas],[data-page=garden],[data-page=capsules],[data-page=dsa],[data-page=study]):not(.in-zen) .window-bar{display:none}
+body:is([data-page=atlas],[data-page=garden],[data-page=capsules],[data-page=dsa],[data-page=study]):not(.in-zen) .window.window.window{
+ border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+ border-radius:0;width:min(100%,1120px);overflow:visible;animation:none
+}
+body:is([data-page=atlas],[data-page=garden],[data-page=capsules],[data-page=dsa],[data-page=study]):not(.in-zen) .stage{
+ align-items:start;min-height:0;padding:clamp(18px,4vh,48px) 4vw;flex:1 0 auto
+}
+body:is([data-page=atlas],[data-page=garden],[data-page=capsules],[data-page=dsa],[data-page=study]):not(.in-zen) .window-content{padding:0}
+:is(#study,#dsa,#garden,#capsules,#atlas){min-width:0}
+body:not(.in-zen) :is(#study,#dsa,#garden,#capsules){
+ background:var(--surface);padding:var(--pad);border-radius:20px;margin:auto;max-width:1000px
+}
+body:not(.in-zen) #capsules{max-width:780px}
+#atlas{position:relative;isolation:isolate;padding:clamp(16px,3vw,38px);background:var(--surface);border-radius:18px}
+#atlas .learn-hero{min-height:170px;overflow:hidden;border-radius:13px;padding:22px;margin-bottom:18px;background:var(--bar)}
+#atlas .learn-book{background:var(--landscape) center 48%/cover;inset:0 0 0 auto;width:60%;aspect-ratio:auto;mask-image:linear-gradient(90deg,transparent,#000 73%);border-radius:0}
+#atlas .learn-book:after{content:'';position:absolute;inset:0;background:url(assets/portals.webp) 50% 100% / 300% 200%;width:173px;margin-left:auto;margin-right:8%;mask-image:radial-gradient(ellipse,black 23%,transparent 71%)}
+#atlas .learn-hero>div:first-child{max-width:55%}
+#atlas .learn-chapter{background:var(--bar)}
+#atlas .learn-chapter:hover{background:var(--tile)}
+#atlas .learn-illustration{height:112px}
+#atlas .learn-growth{margin:0 0 24px}
+#garden-link{display:block;margin:16px 0;padding:14px 16px;border-radius:12px;background:var(--bar);border:1px solid var(--line);color:var(--accent);font:500 15px var(--sans)}
+.in-zen #garden-link,body[data-page=stars] #mini-clock,body:has(dialog[open]) #mini-clock{display:none}
+.topbar .nav-menu{max-height:calc(100dvh - 105px);overflow:auto}
+.memory-head,.memory-actions,.plant-info,#letters article,#plant-form{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.memory-head{margin-bottom:20px}
+.memory-head h2{font:500 clamp(32px,5vw,56px)/1.15 var(--serif);letter-spacing:-.04em;margin:8px 0}
+.memory-head :is(a,span),.memory-actions a{font-size:14px;color:var(--accent)}
+.memory-head h2 span{font-size:inherit}
+#tree-art,#grove canvas{width:100%;height:auto;display:block;border-radius:14px}
+#plant-form,.memory-actions{align-items:end}
+#plant-form label,#seal-form label{display:grid;gap:6px;font-size:14px}
+#garden .check,#capsules .check{display:flex;gap:7px;align-items:center;font-size:14px;min-height:40px}
+:is(#garden,#capsules) :is(select,textarea,input:not([type=checkbox])){box-sizing:border-box;min-width:0;width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--text);font:16px/1.4 var(--sans)}
+:is(#garden,#capsules) p,#letters small,#grove small{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin:14px 0}
+#plant-progress{width:100%;accent-color:var(--accent)}
+#plant-time{font:16px var(--mono)}
+#grove{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+#grove article{border:1px solid var(--line);padding:12px;border-radius:14px}
+#grove canvas{margin-bottom:12px}
+#seal-form{display:grid;gap:14px}
+#seal-form textarea{resize:vertical}
+.letter-banner{display:flex;align-items:end;isolation:isolate;position:relative;min-height:140px;padding:22px;border-radius:13px;background:linear-gradient(25deg,#070b22df,transparent),url(assets/atlas/horizon.webp) center 75%/cover;color:#fff4de;font:italic 30px var(--serif);margin-bottom:18px}
+#letters article{padding:16px 0;border-top:1px solid var(--line);margin-top:12px;overflow-wrap:anywhere}
+#letters small{margin:3px 0}
+#letter-view{border:1px solid var(--border);border-radius:18px;background:var(--paper);color:var(--text);padding:clamp(18px,5vw,50px);width:min(92vw,620px);max-height:85dvh;margin:auto;overflow-wrap:anywhere}
+#letter-view::backdrop{background:#070919da}
+#letter-view button{float:right}
+#letter-view h3{font:34px var(--serif)}
+#capsules #letter-view p{font:20px/1.75 var(--serif);white-space:pre-wrap;color:var(--text)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.motion-off) #letter-view[open]{animation:unseal .85s cubic-bezier(.16,.8,.3,1)}
+ body:not(.motion-off) #letter-view[open] p{animation:reveal-letter 1.4s ease-out}
+}
+@keyframes unseal{from{opacity:0;transform:translateY(45px) scale(.89) rotate(-3deg)}}
+@keyframes reveal-letter{0%,25%{opacity:0;transform:translateY(16px)}}
+@media(max-width:650px){
+ body:not(.in-zen) :is(#study,#dsa,#garden,#capsules){padding:18px 14px;--pad:18px}
+ #atlas .learn-hero{padding:12px;min-height:130px}
+ #atlas .learn-book:after{width:120px;height:120px;top:10%;margin-right:0}
+ #atlas .learn-hero h2{font-size:30px}
+ #atlas .learn-hero p{font-size:15px}
+ #atlas .learn-illustration{height:80px}
+ .memory-head{gap:5px}
+}
