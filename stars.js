@@ -452,7 +452,10 @@ window.starMap = (() => {
   function controls(){
     mapControls();cardControls();
     const input=$('find'),matches=$('matches'),search=$('search');
+    const clearQuery=$('clear-query');
+    clearQuery.onclick=()=>{input.value='';results();input.focus()};
     function results(){
+      clearQuery.hidden=!input.value;
       const q=input.value.toLowerCase().trim().replace(/^(lc\s*|#)(?=\d)/,'');
       matches.replaceChildren();
       const found=[...byId.values()].filter(p=>(''+p.id+' '+p.problem.name).toLowerCase().includes(q));
@@ -564,7 +567,7 @@ window.starMap = (() => {
       </aside>
       <div id="sky-tip" hidden></div>
       <div id="sky-search" hidden>
-        <div>${symbol('find')}<input id="sky-find" type="search" placeholder="Search by name or number" aria-label="Find a problem" autocomplete="off">${tool('cancel','Close search','close')}</div>
+        <div>${symbol('find')}<input id="sky-find" type="text" role="searchbox" placeholder="Search by name or number" aria-label="Find a problem" autocomplete="off"><button type="button" id="sky-clear-query" hidden>Clear</button>${tool('cancel','Close search','close')}</div>
         <div id="sky-matches"></div>
       </div>
       <div id="sky-warning" role="alert" hidden></div>`;

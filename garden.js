@@ -103,8 +103,8 @@
       <div class="haven-controls">
       <div id="growth-line"><span id="plant-time"></span><span id="grow-left"></span></div>
       <progress id="plant-progress" aria-label="Growth" max="1"></progress>
-      <small id="phase-label">Focus session</small>
-      <div class="clock-row"><button id="garden-clock" class="solid">Choose</button><strong id="garden-time" role="timer">—</strong><button id="garden-reset" class="outline">Reset timer</button></div>
+      <button type="button" id="garden-config" title="Timer settings" aria-label="Timer settings" aria-haspopup="dialog"><span id="phase-label">Focus session</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+      <div class="clock-row"><button id="garden-clock" class="solid">Choose</button><button type="button" id="garden-edit-time" title="Change focus duration" aria-haspopup="dialog"><strong id="garden-time" role="timer">—</strong></button><button id="garden-reset" class="outline">Reset timer</button></div>
       <div class="garden-audio"><button id="garden-listen" class="outline">Play audio</button><button id="garden-sound" class="outline">Sound</button><input id="garden-level" type="range" min="0" max="100" aria-label="Volume"></div>
       <div class="garden-links"><button id="garden-new">Start new</button><a href="#garden/gallery">My collection · ${s.trees.length}</a><button id="garden-save">Save PNG</button></div>
       <small class="memory-warning" role="status"></small></div></div>
@@ -228,7 +228,7 @@
       )
         studyClock.reset()
     }
-    $('phase-label').title = 'Session duration is set in Study Center'
+    $('garden-config').onclick = $('garden-edit-time').onclick = () => window.studyClock?.configure()
     $('garden-listen').onclick = () => window.focusAudio?.toggle()
     $('garden-sound').onclick = () => window.focusAudio?.open()
     $('garden-level').oninput = (e) =>
@@ -257,9 +257,16 @@
       '<div class="memory-actions"><a href="#dsa/backups">Progress & backups ↗</a></div><div id="letters"></div>' +
       '<dialog id="letter-view" aria-labelledby="letter-title"><button aria-label="Close letter" class="outline">×</button><small></small><h3 id="letter-title"></h3><p></p></dialog>'
     const seal = $('seal-form')
+    const days=seal.elements.days
+    const validateDays=()=>{
+      days.setCustomValidity('')
+      if(!days.disabled&&!days.validity.valid)days.setCustomValidity('Enter a whole number from 7 to 30 days.')
+    }
+    days.oninput=days.oninvalid=validateDays
     seal.onchange = () => {
       $('custom-day').hidden = seal.elements.days.disabled =
         seal.elements.delay.value !== 'custom'
+      validateDays()
     }
     seal.onreset = () => setTimeout(() => seal.onchange())
     $('seal-form').onsubmit = (e) => {
@@ -347,7 +354,12 @@
     const a = window.focusAudio?.snapshot(),
       t = window.studyClock?.snapshot()
     if (!a || !t) return
-    $('garden-sound').textContent = a.title + '  ⌄'
+    const soundButton=$('garden-sound')
+    if(soundButton.dataset.name!==a.title){
+      soundButton.dataset.name=a.title
+      soundButton.innerHTML=icon('down')
+      soundButton.prepend(document.createTextNode(a.title+' '))
+    }
     $('garden-listen').textContent =
       {
         playing: 'Pause audio',
@@ -464,6 +476,7 @@
     update()
     warn()
   }
+  window.addEventListener('backup-imported',()=>{if($('letters'))list(mem.snapshot())})
   window.renderMemories = render
   window.addEventListener('hashchange', render)
   window.addEventListener('storage', (e) => {

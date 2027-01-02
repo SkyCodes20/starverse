@@ -5,7 +5,7 @@ window.Ink = (() => {
   const tools = {
     pen:['Pen','M4 20l4-1 12-12-3-3L5 16Z'],
     line:['Line','M5 19 19 5'],
-    node:['Node','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0'],
+    node:['Ellipse · Drag to size, Shift for a circle','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0'],
     box:['Box','M3 5h18v14H3z'],
     arrow:['Arrow','M4 20 20 4M8 4h12v12'],
     text:['Text','M5 7V4h14v3m-7-3v16m-4 0h8'],
@@ -21,7 +21,7 @@ window.Ink = (() => {
       const points=legacy?line.slice(2):line.points;
       ok(Array.isArray(points));
       if(!legacy)ok(Object.keys(line).every(k=>['type','ink','points','text','width','weights'].includes(k)));
-      ok(Object.hasOwn(tools,type) && Number.isInteger(ink) && ink>=0 && ink<(home?5:4));
+      ok(typeof type==='string' && Object.hasOwn(tools,type) && Number.isInteger(ink) && ink>=0 && ink<(home?5:4));
       ok(points.length>=2 && points.length%2===0);
       if(['box','line','arrow'].includes(type)) ok(points.length===4);
       if(['node','text'].includes(type)) ok(points.length===2);
@@ -32,7 +32,7 @@ window.Ink = (() => {
         if(type==='text') ok(typeof line.text==='string'&&line.text.length<=80);
         else ok(line.text===undefined);
         if(line.weights!==undefined)ok(type==='pen');
-        if(line.weights) ok(Array.isArray(line.weights)&&line.weights.length*2===points.length&&
+        if(line.weights!==undefined) ok(Array.isArray(line.weights)&&line.weights.length*2===points.length&&
           line.weights.every(n=>Number.isFinite(n)&&n>0&&n<=120));
       }
     }
@@ -64,14 +64,17 @@ window.Ink = (() => {
       };
     } catch { fail(); }
   });
+  let lastSave=Promise.resolve();
   function saveHome(lines) {
     current=lines;
     const token=++revision;
     status('Saving…');
     try {
       const tx=db.transaction('drawings','readwrite');
-      tx.oncomplete=()=>{if(token===revision) status('Saved locally');};
-      tx.onabort=()=>{if(token===revision)status(error);};
+      lastSave=new Promise(resolve=>{
+        tx.oncomplete=()=>{if(token===revision)status('Saved locally');resolve();};
+        tx.onabort=()=>{if(token===revision)status(error);resolve();};
+      });
       tx.objectStore('drawings').put(lines,'home');
     } catch { status(error); }
   }
@@ -95,10 +98,58 @@ window.Ink = (() => {
     (clear?dialog.querySelector('button'):label).focus();
   }
 
+  // Only store colour indices in the drawing. The active surface supplies the colours.
+  const surfaceKey='starverse.canvas.surface';
+  const surfaces={auto:'Auto',paper:'Paper',light:'Light',dark:'Dark'};
+  const nightPaper={
+    dark:'#241f1b',celestial:'#171d32',tokyo:'#191d2e',autumn:'#281d1b',
+    diamond:'#18191d',horizon:'#121929',localhost:'#10221b'
+  };
+  const nightAccent={dark:'#ffba79',celestial:'#c9abff',tokyo:'#ff9ecd',autumn:'#ff976e',
+    diamond:'#f0b0de',horizon:'#c5adff',localhost:'#56f397'};
+  let surface='auto';
+  try {
+    const saved=localStorage.getItem(surfaceKey);
+    if(Object.hasOwn(surfaces,saved))surface=saved;
+  }catch{}
   function board({canvas,bar,hint,undo,redo,clear,png,palette,save,home=false,filename}) {
     const ctx=canvas.getContext('2d'), width=home?1500:1440, height=900;
-    const colors=()=>home?palette:palette.map(key=>getComputedStyle(canvas).getPropertyValue(key).trim());
-    let inks=colors(), selected=0, tool='pen', penOnly=false, lines=[], future=[], past=[];
+    let paper,inks;
+    const picker=document.createElement('select');
+    picker.className='ink-surface';
+    picker.setAttribute('aria-label','Canvas appearance');
+    picker.title='Canvas appearance for all sketchboards';
+    for(const [mode,name] of Object.entries(surfaces))picker.add(new Option(name,mode));
+    picker.onchange=()=>{
+      surface=picker.value;
+      try{localStorage.setItem(surfaceKey,surface)}catch{}
+      window.dispatchEvent(new Event('ink-surface-change'));
+    };
+    function colors(){
+      const {theme,world}=document.documentElement.dataset;
+      const mode=surface==='auto'?(theme==='dark'?'dark':'paper'):surface;
+      const dark=mode==='dark';
+      paper=dark?(nightPaper[world]||'#182027'):(mode==='light'?'#fafbfd':'#fcf4e4');
+      picker.value=surface;
+      const host=canvas.parentElement;
+      host.style.setProperty('--sheet-tone',paper);
+      host.style.setProperty('--sheet-hint',dark?'#acbbbe':'#736352');
+      host.classList.add('ink-sheet');
+      const light=home?palette:['#242326','#ad3723','#255e98','#256640'];
+      const bright=home?['#e2ebe7','#ff9681','#88c3ff','#89daa7','#f1c56f']:
+        ['#e2ebe7',nightAccent[world]||'#ffab80','#88c3ff','#9bd493'];
+      const result=dark?bright:light;
+      if(home){
+        [...$('swatches').children].forEach((b,i)=>b.style.background=result[i]);
+      }else{
+        bar.parentElement.querySelectorAll('[data-ink]').forEach(b=>b.style.setProperty('--ink',result[b.dataset.ink]));
+      }
+      return result;
+    }
+    function refresh(){inks=colors();draw()}
+    window.addEventListener('ink-surface-change',refresh);
+    window.addEventListener('universe-theme-change',refresh);
+    let selected=0, tool='pen', penOnly=false, lines=[], future=[], past=[];
     let stroke,pointer,stamp,version=0;
     function select(kind,index=selected) {
       tool=kind; selected=index;
@@ -117,7 +168,7 @@ window.Ink = (() => {
     pen.title='Ignore fingers and mouse on the canvas';
     pen.setAttribute('aria-pressed','false');
     pen.onclick=()=>{ penOnly=!penOnly;pen.setAttribute('aria-pressed',penOnly); };
-    bar.append(pen);
+    bar.append(pen,picker);
     select('pen');
 
     function paint(mark,start=0) {
@@ -136,7 +187,10 @@ window.Ink = (() => {
         ctx.fillText(mark.text,Math.min(x,width-size-10),Math.min(height-12,Math.max(46,y)),width-20);
         return;
       }
-      if(type==='node') ctx.arc(x,y,51,0,Math.PI*2);
+      if(type==='node'){
+        if(points.length===2)ctx.arc(x,y,51,0,Math.PI*2);
+        else ctx.ellipse((x+u)/2,(y+v)/2,Math.abs(x-u)/2,Math.abs(y-v)/2,0,0,Math.PI*2);
+      }
       else if(type==='box') ctx.rect(x,y,u-x,v-y);
       else if(type==='arrow') {
         const angle=Math.atan2(v-y,u-x),head=Math.min(40,Math.hypot(v-y,u-x)*.4);
@@ -196,7 +250,7 @@ window.Ink = (() => {
       const copy=document.createElement('canvas');
       copy.width=canvas.width;copy.height=canvas.height;
       const out=copy.getContext('2d');
-      out.fillStyle=home?'#fcf4e4':getComputedStyle(canvas).getPropertyValue('--paper');
+      out.fillStyle=paper;
       out.fillRect(0,0,copy.width,copy.height);out.drawImage(canvas,0,0);
       const a=document.createElement('a');
       a.download=filename||(home?'ink-sketch.png':'starverse-'+$('desk-id').textContent.slice(3)+'.png');
@@ -224,13 +278,20 @@ window.Ink = (() => {
       pointer=e.pointerId;
       canvas.setPointerCapture(pointer);
       stroke={type:tool,ink:selected,width:tool==='eraser'?52:size,points};
-      if(['line','box','arrow'].includes(tool)) points.push(...points);
+      if(['line','box','arrow','node'].includes(tool)) points.push(...points);
       if(tool==='pen'&&(home||e.pointerType==='pen'))stroke.weights=[pressure(e)];
       stamp=e.timeStamp;
       draw();
     };
     function move(e) {
-      const [x,y]=point(e),p=stroke.points;
+      let [x,y]=point(e);
+      const p=stroke.points;
+      if(stroke.type==='node' && e.shiftKey){
+        const sx=x<p[0]?-1:1, sy=y<p[1]?-1:1;
+        const side=Math.min(Math.max(Math.abs(x-p[0]),Math.abs(y-p[1])),
+          sx>0?width-p[0]:p[0],sy>0?height-p[1]:p[1]);
+        x=p[0]+sx*side;y=p[1]+sy*side;
+      }
       if(['line','arrow','box','node'].includes(stroke.type)){
         p[p.length-2]=x;p[p.length-1]=y;draw();return;
       }
@@ -253,6 +314,20 @@ window.Ink = (() => {
     function finish(e) {
       if(!stroke||(e&&e.pointerId!==pointer))return;
       const mark=stroke;stroke=null;
+      if(mark.type==='node'){
+        // Commit a closed vector path supported by every existing backup reader.
+        const [x,y,u,v]=mark.points,rx=Math.abs(u-x)/2,ry=Math.abs(v-y)/2;
+        if(rx<1||ry<1||e?.type==='pointercancel'){draw();return}
+        const count=Math.max(32,Math.ceil(Math.PI*Math.max(rx,ry)/4)*4);
+        const points=[];
+        for(let i=0;i<count;i++){
+          const a=2*Math.PI*i/count;
+          const px=Math.round((x+u)/2+rx*Math.cos(a)),py=Math.round((y+v)/2+ry*Math.sin(a));
+          if(px!==points.at(-2)||py!==points.at(-1))points.push(px,py);
+        }
+        points.push(points[0],points[1]);
+        mark.type='pen';mark.points=points;
+      }
       change([...lines,mark]);
     }
     canvas.onpointerup=e=>{if(stroke&&e.pointerId===pointer)move(e);finish(e);};
@@ -264,7 +339,7 @@ window.Ink = (() => {
       version++;lines=items;past=[];future=[];stroke=null;inks=colors();resize();draw();
     }
     load([]);
-    return {load,finish,destroy(){finish();observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('pagehide',pagehide);document.removeEventListener('visibilitychange',visibility);version++;},refresh(){inks=colors();draw();},color(i){select(tool==='eraser'?'pen':tool,i);}};
+    return {load,finish,destroy(){finish();window.removeEventListener('ink-surface-change',refresh);window.removeEventListener('universe-theme-change',refresh);observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('pagehide',pagehide);document.removeEventListener('visibilitychange',visibility);version++;},refresh,color(i){select(tool==='eraser'?'pen':tool,i);}};
   }
-  return {board,validate,ready,saveHome,mergeHome,home:()=>current,warning:()=>state===error?error:''};
+  return {board,validate,ready,saveHome,mergeHome,settled:()=>lastSave,home:()=>current,warning:()=>state===error?error:''};
 })();

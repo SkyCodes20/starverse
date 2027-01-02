@@ -217,12 +217,15 @@ window.studyDesk = (() => {
   function theme() {
     if (!desk.open) return;
     el('theme').innerHTML=icon(window.universeTheme.get()==='dark'?'sun':'moon');
-    board.refresh();
+
   }
   window.addEventListener('universe-theme-change',theme);
   el('theme').onclick = () => document.getElementById('theme-toggle').click();
   el('question').ontoggle=renderQuestion;
+  // Both opening the notebook and a queued details toggle may request the same card.
+  let renderVersion=0;
   async function renderQuestion(){
+    const version=++renderVersion;
     if(!id || !el('question').open)return;
     const problemId=id;
     el('prompt').textContent='Loading…';
@@ -232,7 +235,7 @@ window.studyDesk = (() => {
     el('statement').hidden=true;
     try {
       if(!window.revisionQuestions)await window.loadPracticeCards();
-      if(problemId!==id || !el('question').open)return;lab.resume();
+      if(version!==renderVersion || problemId!==id || !el('question').open)return;lab.resume();
       const card=window.practiceCards?.[id];
       el('short').hidden=!!card;
       el('statement').hidden=!card;
@@ -275,7 +278,7 @@ window.studyDesk = (() => {
         part(el('limits'),'p',card[3]);
       }
     } catch {
-      if(problemId===id)el('prompt').textContent='Could not load the question. Reopen this section to retry or open LeetCode above.';
+      if(version===renderVersion && problemId===id)el('prompt').textContent='Could not load the question. Reopen this section to retry or open LeetCode above.';
     }
   }
   el('back').onclick=()=>{desk.close();if(location.hash!=='#dsa')location.hash='dsa'};

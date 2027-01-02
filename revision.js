@@ -59,7 +59,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flush()
   })
-  window.addEventListener('universe-theme-change', () => board?.refresh())
+
   function show() {
     if (document.body.dataset.page !== 'revision') {
       cleanup()
@@ -230,7 +230,7 @@
         (q.ids.length < s.prefs.count
           ? '<p>Only ' +
             q.ids.length +
-            ' matching solved problems were available.</p>'
+            (q.ids.length===1?' matching solved problem was available.</p>':' matching solved problems were available.</p>')
           : '') +
         '<p>' +
         esc(
@@ -384,7 +384,7 @@
     root.innerHTML =
       '<div class="review-hero revision-welcome"><h2>Revision Center<span>.</span></h2><p>Revisit problems you have solved and practise recalling your approach.</p><p>' +
       solved.length +
-      ' solved problems available</p><div class="revision-focus">' +
+      (solved.length===1?' solved problem':' solved problems') + ' available</p><div class="revision-focus">' +
       (q && q.cursor < q.ids.length
         ? '<a class="solid" href="#revision/attempt">Resume revision · ' +
           (q.cursor + 1) +

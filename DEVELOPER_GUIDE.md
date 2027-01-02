@@ -1,4 +1,4 @@
-# A first walk through STARVERSE 3.3.1
+# A first walk through STARVERSE 3.3.2
 
 Start with a copy of the extracted folder. From that folder, run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [Two Sum](http://127.0.0.1:8000/#dsa/solve/1). Use the same address each time you want to see the same data. Changing the host or port gives you a separate browser storage area.
 

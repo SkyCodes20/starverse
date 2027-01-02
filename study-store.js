@@ -2,6 +2,7 @@
 // IndexedDB store and leave the original progress key readable by older copies.
 window.studyStore = (() => {
   const work = new Map();
+  const protectedRows=new Set();
   const pending = new Map();
   const unsaved = new Set();
   let db, channel, unavailable = false;
@@ -14,10 +15,10 @@ window.studyStore = (() => {
   let opening;
   function readCenter() {
     try {
-      const value=JSON.parse(localStorage.getItem(centerKey));
-      if(value)work.set(0,validateCenter(value));
+      const raw=localStorage.getItem(centerKey);
+      if(raw!==null)work.set(0,validateCenter(JSON.parse(raw)));
       else work.delete(0);
-    } catch { unsaved.add(0); }
+    } catch { protectedRows.add(0);unsaved.add(0); }
   }
   window.addEventListener('storage',e=>{
     if(e.key!==centerKey||unsaved.has(0))return;
@@ -25,9 +26,20 @@ window.studyStore = (() => {
     window.dispatchEvent(new CustomEvent('desk-sync',{detail:0}));
   });
   const changed = () => window.dispatchEvent(new Event('desk-storage'));
-  const warning = () => unavailable || unsaved.size
+  const warning = () => protectedRows.size ? "Some saved work is unreadable. Original entries are protected. Export your readable work before leaving." : unavailable || unsaved.size
     ? 'Some workspace data can’t be saved in this browser. Export JSON before leaving.' : '';
   const saving = () => pending.size > 0;
+  function settled(){
+    if(!saving())return Promise.resolve();
+    return new Promise(resolve=>{
+      function check(){
+        if(saving())return;
+        window.removeEventListener('desk-storage',check);
+        resolve();
+      }
+      window.addEventListener('desk-storage',check);
+    });
+  }
 
   // Keep the database readable if an older copy of STARVERSE reopens it.
   // IndexedDB preserves shared references: if an old tab replaces a path,
@@ -61,6 +73,17 @@ window.studyStore = (() => {
     return fields;
   }
 
+  function accept(id,value){
+    if(!Number.isSafeInteger(id)||id<1)return false;
+    try{
+      const row=validate({[id]:unpack(value)},{[id]:true})[id];
+      work.set(id,row);return true;
+    }catch{
+      // Leave unreadable IndexedDB entries untouched. Continue to the next row.
+      protectedRows.add(id);unsaved.add(id);changed();return false;
+    }
+  }
+
   function open() {
     if(opening)return opening;
     readCenter();
@@ -73,7 +96,7 @@ window.studyStore = (() => {
       try {
         const request = indexedDB.open('starverse-study', 1);
         request.onupgradeneeded = () => request.result.createObjectStore('problems');
-        request.onerror = fail;
+        request.onblocked = request.onerror = fail;
         request.onsuccess = () => {
           db = request.result;
           db.onversionchange = () => { db.close(); fail(); };
@@ -83,15 +106,14 @@ window.studyStore = (() => {
           read.onsuccess = () => {
             const cursor = read.result;
             if (cursor) {
-              work.set(cursor.key, unpack(cursor.value));
+              accept(cursor.key,cursor.value);
               cursor.continue();
             } else resolve();
           };
           try {
             channel = new BroadcastChannel('starverse-notebook');
             channel.onmessage = ({data}) => {
-              if (!pending.has(data.id) && !unsaved.has(data.id)) {
-                work.set(data.id, unpack(data.value));
+              if (data && !pending.has(data.id) && !unsaved.has(data.id) && accept(data.id,data.value)) {
                 window.dispatchEvent(new CustomEvent('desk-sync',{detail:data.id}));
               }
             };
@@ -106,6 +128,7 @@ window.studyStore = (() => {
     id = Number(id);
     const value = {...get(id), ...fields};
     work.set(id,value);
+    if(protectedRows.has(id)){changed();return;}
     if(id===0){
       try {
         localStorage.setItem(centerKey,JSON.stringify(value));
@@ -197,7 +220,7 @@ window.studyStore = (() => {
         check(Number.isInteger(minutes)&&minutes>=1&&minutes<=180&&Number.isInteger(left)&&left>=0&&left<=minutes*60000);
         check(end === 0 || stamp(end) && end<=Date.now()+86400000);
         check(!phase||['focus','short','long'].includes(phase));
-        check(!started||stamp(started));
+        check(started===undefined||started===0||stamp(started));
         copy.clock={minutes,left,end,phase:phase||'focus',started:started||0};
       }
       clean[id] = copy;
@@ -239,5 +262,5 @@ window.studyStore = (() => {
     }
     return conflicts;
   }
-  return {open, get, entries, save, record, warning, saving, validate, validateCenter, merge};
+  return {open, get, entries, save, record, warning, saving, settled, validate, validateCenter, merge};
 })();

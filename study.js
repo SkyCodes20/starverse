@@ -54,7 +54,7 @@
         </div>
         <details id="center-log">
           <summary><span class="eyebrow">Focus today</span><strong id="center-total"></strong></summary>
-          <small>Study Center sessions only. Problem time stays in DSA Journey.</small>
+          <small>Live total across Study Center and DSA. The last 30 sessions appear below.</small>
           <div id="center-history"></div>
         </details>
         <a id="garden-link" href="#garden"><span class="garden-thumb"></span><span><strong>Focus Companions ↗</strong><small></small><progress max="1" value="0"></progress></span></a>
@@ -141,6 +141,7 @@
       }
     }
     if(!active()||!state)return;
+    updateTotal(state);
     const {left,minutes,text,phase,name,settings,rounds,owner,running,started}=state;
     const pomo=settings.mode==='pomo';
     const progress=1-left/(minutes*60000);
@@ -163,14 +164,37 @@
     if($('plan').firstChild.textContent!==label)$('plan').firstChild.textContent=label;
     setText('length',settings.focus+' min focus'+(pomo?' · '+settings.short+' / '+settings.long+' min breaks':' · No breaks'));
   }
+  // Cache settled rows. Each pause replaces the row for this owner and start time.
+  // While running, add only the focus time that the stored row does not include.
+  let totalsDay,loggedTotal=0,loggedBySession=new Map();
+  function updateTotal(state){
+    if(totalsDay!==new Date().toDateString()){history();return}
+    let current=0;
+    if(state?.phase==='focus' && state.started){
+      const recorded=loggedBySession.get(state.owner+'-'+state.started)||0;
+      const midnight=new Date().setHours(0,0,0,0);
+      current=Math.min(Date.now()-midnight,Math.max(0,state.elapsed-recorded));
+    }
+    setText('total',timer.format(loggedTotal+current));
+  }
   function history(){
     if(!active())return;
     $('warning').hidden=!store.warning();
     setText('warning',store.warning());
-    const rows=store.get(0).events||[];
-    const today=new Date().toDateString();
-    const total=rows.reduce((n,e)=>n+(new Date(e.at).toDateString()===today?e.elapsed||0:0),0);
-    setText('total',timer.format(total));
+    totalsDay=new Date().toDateString();
+    loggedTotal=0;loggedBySession.clear();
+    const rows=[];
+    for(const [owner,data] of Object.entries({...store.entries(),0:store.get(0)})){
+      for(const event of data.events||[]){
+        if(event.kind!=='focus')continue;
+        const duration=event.elapsed??(event.minutes*60000);
+        if(event.started)loggedBySession.set(owner+'-'+event.started,duration);
+        if(new Date(event.at).toDateString()===totalsDay)loggedTotal+=duration;
+        rows.push({...event,owner:+owner,elapsed:duration});
+      }
+    }
+    rows.sort((a,b)=>b.at-a.at);
+    updateTotal(timer.snapshot());
     const host=$('history');
     host.replaceChildren();
     if(!rows.length)host.textContent='Pause or finish a session to log time.';
@@ -178,7 +202,7 @@
       const line=document.createElement('div');
       const date=document.createElement('time');
       date.textContent=new Date(row.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-      line.append(date,timer.format(row.elapsed||0)+' · '+(row.state==='running'?'active':row.state||'complete'));
+      line.append(date,(row.owner?'LC '+row.owner+' · ':'')+timer.format(row.elapsed||0)+' · '+(row.state==='running'?'active':row.state||'complete'));
       host.append(line);
     }
   }

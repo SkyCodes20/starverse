@@ -6,6 +6,8 @@ A little universe for curious minds. Practise algorithms, sketch ideas, write Ma
 
 ## Features
 
+- Select the countdown or settings icon in Focus Companions to change the shared timer. Changing duration keeps earned growth.
+- Inkbook, problem workspaces and revision share a canvas preference. Auto follows your world. Paper, Light and Dark keep a fixed surface. Drag to draw an ellipse or hold Shift for a circle. Older circles still display. PNG exports include the selected canvas background.
 - **Full-page tools** — Open a tool from the illustrated home screen. On desktop, resize the problem and editor panes by dragging the divider. On phones, tap Problem or Workspace.
 - **Ten worlds** — Japanese Ink, Midnight Amber, Celestial Night, Silent Winter, Rainy Tokyo, Sakura Dreams, Crimson Autumn, Black Diamond, Cosmic Horizon and localhost.
 - **The Atlas** — Six searchable reference chapters for complexity, data structures, sorting, searching, Java collections and algorithmic patterns, with interactive growth comparison and Java examples.
@@ -19,7 +21,7 @@ A little universe for curious minds. Practise algorithms, sketch ideas, write Ma
 - **Terminal** — A terminal-inspired interface for exploring STARVERSE.
 - **Responsive Design** — Designed for desktop and mobile devices.
 
-## Exploring STARVERSE 3.3.1
+## Exploring STARVERSE 3.3.2
 
 Select the planet beside search to change the scenery, palette and typography. The sun and moon switch between your last light and dark choices. Select Japanese Ink and Midnight Amber to restore the original pair. The site follows your system appearance until you choose a mode or world. Motion controls also apply to the weather effects. After viewing the scenery, choose **Restore window** or press Escape to return.
 
@@ -90,7 +92,7 @@ Open either tool from Home or DSA Journey. You can also type `study` or `stars` 
 
 In **Study Center**, choose a timer, select an optional sound and press **Start**. **Zen mode** puts the timer over your selected scenery. Choose **Exit Zen** or press Escape to return. The timer fills the browser viewport in Zen. Move the pointer, tap or use the keyboard to bring controls back. Choose **Mini** to keep the same timer and audio while using other STARVERSE tools. Drag the time display to move it. Inside a problem, the workspace timer takes over. The expand button returns to Study Center. Closing Mini silences audio and leaves the countdown running. Study Center and Focus Companions share the same sound and timer. Use Mini to keep the sound playing in other tools.
 
-Study Center and DSA Workspace share a timer in the same tab. Focus time belongs to the place where you started the session. For example, a timer started on Two Sum still counts towards Two Sum while you explore other problems. Reset to keep the time you studied and start fresh where you are. **Focus today** shows Study Center time and lets you review your 30 most recent standalone sessions. Each problem has its own **History**.
+Study Center and DSA Workspace share a timer in the same tab. Focus time belongs to the place where you started the session. For example, a timer started on Two Sum still counts towards Two Sum while you explore other problems. Reset to keep the time you studied and start fresh where you are. **Focus today** includes the running focus timer and saved time from Study Center and DSA. Expand the total to review your 30 most recent sessions. Each problem has its own **History**.
 
 **DSA Constellations** maps 698 distinct problems to five figures. Crane, Kite, Cedar, Whale and Butterfly follow sheets 1 through 5 in order. Problems that appear more than once have a single star on their first sheet. A gold star means solved. The white ring marks your current selection.
 
@@ -131,6 +133,9 @@ starverse/
 │   └── worlds/
 ├── sheets/
 ├── index.html
+├── _headers
+├── window-width.js
+├── refinements.css
 ├── style.css
 ├── universe.css
 ├── launch.css
@@ -195,13 +200,17 @@ In **History**, use the bin to remove an entry or **Clear history** to clear jus
 
 ## Data and Privacy
 
+See [the 3.3.2 release notes](QA-3.3.2.md) for upgrade checks, backup limits and security settings. The deployment uses Cloudflare Web Analytics. The local development server serves files without applying Cloudflare’s `_headers` rules.
+
+Markdown Playground saves its own documents separately. Export each important draft as Markdown. An external HTTPS image needs a click before it loads. Loading it contacts the host shown on the button.
+
 Practice progress, bookmarks, notes, theme preferences and Markdown drafts are stored locally in the user's browser.
 
 DSA progress is tracked manually and is not automatically synchronised with LeetCode.
 
 No account or backend is required. Check marks, bookmarks and notes use the original localStorage key. Study Center keeps its standalone timer and session history in localStorage. IndexedDB holds sketches, solutions, complexity fields, problem timers and problem history. Clearing browser data can erase your work. Different browsers, devices and site addresses have separate storage.
 
-Use **DSA Journey → Progress & backups → Export JSON** to back up your practice data, constellation unlocks, Study Center sessions and the standalone Inkbook drawing. Keep the file private. STARVERSE 3.3.1 imports v1 through v8 backups. Version 8 adds focus companions. Version 7 includes language-specific solutions and revision drafts. Keep your old export for downgrades. Version 6 adds revision sessions, sketches and custom plant durations. Version 5 includes revision attempts, settings and drafts. Existing settings and drafts take priority on import. Version 4 includes letters, completed trees and active plant progress. Local active plants take priority during a merge. It merges progress, notes and history, keeping local drawings, solutions, complexity fields and timers on conflict. Use version 2.3 or newer to restore the optional Study Center data in v3 backups. CSV and progress cards are summaries.
+Use **DSA Journey → Progress & backups → Export JSON** to back up your practice data, constellation unlocks, Study Center sessions and the standalone Inkbook drawing. Keep the file private. STARVERSE 3.3.2 imports v1 through v8 backups. Version 8 adds focus companions. Version 7 includes language-specific solutions and revision drafts. Keep your old export for downgrades. Version 6 adds revision sessions, sketches and custom plant durations. Version 5 includes revision attempts, settings and drafts. Existing settings and drafts take priority on import. Version 4 includes letters, completed trees and active plant progress. Local active plants take priority during a merge. It merges progress, notes and history, keeping local drawings, solutions, complexity fields and timers on conflict. Use version 2.3 or newer to restore the optional Study Center data in v3 backups. CSV and progress cards are summaries.
 
 ## Development
 

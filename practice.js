@@ -135,7 +135,7 @@
     if(change.solved)unlock();
     saveProgress();
   }
-  function merge(imported, unlocked) {
+  function combineRecords(imported) {
     // A backup can add check marks and bookmarks. It never clears existing progress.
     const next = {...records};
     for (const [id, item] of Object.entries(imported)) {
@@ -147,6 +147,9 @@
       if (note.length>100000) throw Error();
       next[id] = {solved:current.solved || item.solved,bookmark:current.bookmark || item.bookmark,note};
     }
+    return next;
+  }
+  function merge(next,unlocked){
     records = next;
     for(const [num,incoming] of Object.entries(unlocked)){
       const old=awards[num];
@@ -411,19 +414,38 @@
       const selected=file.files[0];
       if (!selected) return;
       file.value='';
+      let writing=false;
+      const trigger=modal.querySelector('[data-action=import]');
+      trigger.disabled=true;
+      message.textContent='Checking backup…';
       try {
         if (selected.size>128000000) throw Error();
-        const incoming=decode(await selected.text(),true);
+        const raw=await selected.text();
+        if(!modal.open||!file.isConnected)return;
+        const incoming=decode(raw,true);
         if (!modal.open || !file.isConnected) return;
+        await Promise.all([store.settled(),Ink.settled()]);
+        if(!modal.open||!file.isConnected)return;
+        if(storageBlocked||store.warning()||Ink.warning()){
+          message.textContent='Some local data is unavailable. Save a backup and check browser storage before importing.';return;
+        }
+        const next=combineRecords(incoming.clean);
+        if(!window.memories.merge(incoming.memories,true))throw Error();
         if(incoming.reviews)reviewStore.merge(incoming.reviews);
+        writing=true;
         if(!window.memories.merge(incoming.memories))throw Error();
-        merge(incoming.clean,incoming.awards);
+        merge(next,incoming.awards);
         const conflicts = store.merge(incoming.work)+Ink.mergeHome(incoming.drawing);
         desk.ready();
-        render(true);
+        if(document.body.dataset.page==='dsa')render(true);
+        else if(document.body.dataset.page==='revision')window.renderRevision?.();
+        else window.dispatchEvent(new Event('backup-imported'));
+        message.textContent='Saving imported work…';
+        await Promise.all([store.settled(),Ink.settled()]);
         message.textContent=warning||store.warning()||Ink.warning()||'Backup merged. '+count(allIds)+' of '+allIds.length+' problems solved.'+
           (conflicts ? ' Kept '+conflicts+' differing local fields.' : '');
-      } catch { message.textContent='Couldn’t read this DSA backup. Your progress hasn’t changed.'; }
+      } catch { message.textContent=writing?'Import interrupted. Some data may have merged. Check storage and export before retrying.':'Couldn’t read or merge this backup. Check the file and available storage. No data imported.'; }
+      finally { trigger.disabled=false; }
     };
   }
   function saveFile(name,blob) {
@@ -569,13 +591,29 @@
     sheet=sheets[Number(s)-1];
     topic=sheet && (sheet.topics[Number(t)-1]||sheet.topics[0]);
     displayForm();
-    if(s==='backups') backups();
+    if(s==='backups'){history.replaceState(null,'','#dsa');backups()}
     if(s==='solve'){
       if(problems[+t])launch(+t,root);
       else {location.hash='dsa';ask('Problem unavailable','That problem is outside the STARVERSE sheets.', 'OK',0,0,true)}
     }
     if (topic) document.title=topic.name+' · DSA Journey · STARVERSE';
   }
+  window.openProgressBackups=async link=>{
+    const origin=location.hash;
+    if(!sheets){
+      loading=true;
+      window.practiceReady=setUp().then(()=>{loading=false;route()});
+    }
+    await window.practiceReady;
+    if(location.hash!==origin||modal.open||!link.isConnected)return;
+    const y=scrollY;
+    modal.addEventListener('close',()=>{
+      if(location.hash!==origin)return;
+      if(link.isConnected)link.focus({preventScroll:true});
+      window.scrollTo({top:y,behavior:'instant'});
+    },{once:true});
+    backups();
+  };
   window.starProgress=()=>sheets && !loading ? {sheets,problems,records,warning,launch,awards,claim} : null;
   window.addEventListener('hashchange',route);
   route();

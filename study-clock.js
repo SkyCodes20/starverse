@@ -19,8 +19,15 @@ window.studyClock = (() => {
     Object.entries({focus:180,short:60,long:60,rounds:12}).every(([key,max])=>
       Number.isInteger(s[key])&&s[key]>0&&s[key]<=max);
   const saved=read(settingsKey);
-  let settings=valid(saved)?saved:defaults;
-  let rounds=Number(read(countKey))||0;
+  // Ignore malformed preferences without changing existing clocks or history.
+  let settings={...defaults};
+  if(valid(saved)){
+    for(const key of Object.keys(defaults)){
+      if(typeof saved[key]===typeof defaults[key])settings[key]=saved[key];
+    }
+  }
+  const storedRounds=read(countKey);
+  let rounds=Number.isInteger(storedRounds)&&storedRounds>=0&&storedRounds<settings.rounds?storedRounds:0;
   let viewed,owner,clock,interval,tone,plainTitle='',lastTitle='';
   const fresh=phase=>({phase,minutes:settings[phase],left:settings[phase]*60000,end:0,started:0});
   const remaining=c=>c.end?Math.min(c.minutes*60000,Math.max(0,c.end-Date.now())):c.left;

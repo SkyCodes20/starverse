@@ -277,7 +277,7 @@ window.Workbench = (() => {
     const focus = toolbar.querySelector('.focus-strip')
     const opts = document.createElement('button')
     opts.className = 'timer-options'
-    opts.innerHTML = '<span aria-hidden="true">⌄</span>'
+    opts.innerHTML = icon('down')
     opts.title = 'Timer options'
     opts.setAttribute('aria-label', opts.title)
     opts.setAttribute('aria-expanded', 'false')

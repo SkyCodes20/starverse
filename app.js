@@ -1,5 +1,7 @@
 // Icons are small inline vector paths. Artwork is kept separately in assets/.
 const icons = {
+  down:'<path d="m6 9 6 6 6-6"/>',
+  prompt:'<path d="m8 5 7 7-7 7"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   stars:'<path d="m5 15 4-8 6 5 5-8m-5 8 3 7"/><circle cx="5" cy="15" r="1.7"/><circle cx="9" cy="7" r="1.6"/><circle cx="15" cy="12" r="2"/><circle cx="20" cy="4" r="1"/><circle cx="18" cy="19" r="1.5"/>',
   play:'<path d="M7 4v16l13-8Z"/>', pause:'<path d="M8 5v14m8-14v14"/>',
@@ -43,6 +45,13 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(element => element.innerHTML = icon(element.dataset.icon));
 
+const appleKeys=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform||navigator.platform);
+const shortcut=appleKeys?'⌘ K':'Ctrl K';
+const searchButton=document.getElementById('search-open');
+searchButton.querySelector('kbd').textContent=shortcut;
+searchButton.title='Search ('+shortcut+')';
+searchButton.setAttribute('aria-keyshortcuts',appleKeys?'Meta+K':'Control+K');
+document.getElementById('desk-switch').title='Switch problem ('+shortcut+')';
 const socials = [
   {title:'GitHub', description:'SkyCodes20', icon:'github', url:'https://github.com/SkyCodes20'},
   {title:'LinkedIn', description:'Sarthak Agarwal', icon:'linkedin', url:'https://www.linkedin.com/in/sarthak-agarwal-65b79643a/'},
@@ -106,7 +115,7 @@ socials.forEach(item => {
 // Hash navigation keeps pages bookmarkable and supports browser Back / Forward.
 const views = [...document.querySelectorAll('.view')];
 function showPage() {
-  if(/^#(studio|journal)(\/|$)/.test(location.hash)){history.replaceState(null,'','#inkpad')}
+  if(/^#(studio|journal|markdown)(\/|$)/.test(location.hash)){history.replaceState(null,'','#inkpad')}
   if(location.hash==='#main'){document.querySelector('main').focus();return}
   document.body.classList.remove('looking');
   document.querySelector('.vista').hidden=true;
@@ -124,13 +133,13 @@ function showPage() {
   toggle.title=wide?'Restore window':'Expand window';
   toggle.setAttribute('aria-label',toggle.title);
   toggle.setAttribute('aria-pressed',String(wide));
-  views.forEach(view => view.hidden = view !== page);
-  document.querySelector('#window-title').textContent=page.dataset.title;
   document.querySelectorAll('[data-nav]').forEach(link => {
     if(link.dataset.nav===page.id) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
   document.querySelector('[aria-controls="practice-menu"]').classList.toggle('active',['dsa','revision'].includes(page.id));
   document.querySelector('[aria-controls="tools-menu"]').classList.toggle('active', ['study','garden','capsules','sketch','inkpad','terminal'].includes(page.id));
+  views.forEach(view => view.hidden = view !== page);
+  document.querySelector('#window-title').textContent=page.dataset.title;
   document.title = page.id === 'home' ? 'STARVERSE · A little universe for curious minds' : page.dataset.title+' · STARVERSE';
   if (window.scrollY>0) window.scrollTo({top:0,behavior:'instant'});
 }
@@ -278,7 +287,8 @@ const terminalInput=document.querySelector('#terminal-input');
 const historyList=[];
 let historyIndex=0;
 function print(line,command=false){
-  const paragraph=document.createElement('p');paragraph.textContent=line;if(command)paragraph.className='terminal-command';output.append(paragraph);output.scrollTop=output.scrollHeight;
+  const paragraph=document.createElement('p');paragraph.textContent=line;if(command)paragraph.className='terminal-command';if(command){const mark=document.createElement('span');mark.innerHTML=icon('prompt');paragraph.prepend(mark)}
+  output.append(paragraph);output.scrollTop=output.scrollHeight;
 }
 print('Welcome to STARVERSE.\nType help to explore.');
 const commands={
@@ -311,15 +321,23 @@ const commands={
 function runCommand(raw){
   const value=raw.trim();if(!value)return;
   historyList.push(value);historyIndex=historyList.length;
-  print('❯ '+value,true);
+  if(historyList.length>100){historyList.shift();historyIndex=historyList.length}
+  pendingCommand='';print(value,true);
   const [command,...args]=value.split(/\s+/);
   const handler=Object.hasOwn(commands,command.toLowerCase())?commands[command.toLowerCase()]:null;
   if(handler)handler(args.join(' '));else print('Command not found: '+command+'. Try help.');
 }
 document.querySelector('#terminal-form').addEventListener('submit',event=>{event.preventDefault();runCommand(terminalInput.value);terminalInput.value='';terminalInput.focus()});
+let pendingCommand='';
 terminalInput.addEventListener('keydown',event=>{
-  if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);terminalInput.value=historyList[historyIndex]||''}
-  if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(historyList.length,historyIndex+1);terminalInput.value=historyList[historyIndex]||''}
+  if(event.isComposing || !['ArrowUp','ArrowDown'].includes(event.key) || !historyList.length)return;
+  event.preventDefault();event.stopPropagation();
+  if(historyIndex===historyList.length)pendingCommand=terminalInput.value;
+  const step=event.key==='ArrowUp'?-1:1;
+  historyIndex=Math.max(0,Math.min(historyList.length,historyIndex+step));
+  terminalInput.value=historyList[historyIndex]??pendingCommand;
+  const end=terminalInput.value.length;
+  terminalInput.setSelectionRange(end,end);
 });
 document.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{runCommand(button.dataset.command);terminalInput.focus()}));
 
@@ -342,10 +360,19 @@ document.querySelectorAll('[data-command]').forEach(button=>button.addEventListe
     return result;
   }
   window.loadPracticeCards=()=>load('questions.js');
-  async function loadTools() {
+  // Keep the originating page mounted, including its drafts and scroll position.
+  document.addEventListener('click',async event=>{
+    const link=event.target.closest('a[href="#dsa/backups"]');
+    if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    const origin=location.hash;
+    await loadTools(true);
+    if(location.hash===origin && link.isConnected)window.openProgressBackups?.(link);
+  });
+  async function loadTools(backupsOnly=false) {
     const view=document.body.dataset.page;
     try {
-      const practice=view==='revision'||view==='dsa'||view==='stars';
+      const practice=backupsOnly||view==='revision'||view==='dsa'||view==='stars';
       if(view==='capsules'||view==='garden'||view==='study'){
         await load('garden.js');
         if(document.body.dataset.page===view)window.renderMemories();
@@ -360,8 +387,8 @@ document.querySelectorAll('[data-command]').forEach(button=>button.addEventListe
         await load('sketch.js');
       }
       if(practice || view==='study'||view==='garden'){
-        const shared=['workspace.css','ink.css','study-store.js'];
-        if(practice)shared.push('ink.js','practice-data.js');
+        const shared=['workspace.css','ink.css','study-store.js','ink.js'];
+        if(practice)shared.push('practice-data.js');
         if(view!=='dsa')shared.push('observatory.css');
         await Promise.all(shared.map(load));
         await window.studyStore.open();
@@ -371,6 +398,7 @@ document.querySelectorAll('[data-command]').forEach(button=>button.addEventListe
           await load('workspace.js');
           if(view==='stars')await load('stars.js');
           await load('practice.js');
+          if(backupsOnly)return;
           if(view==='revision'){
             await Promise.all([load('revision.js'),load('questions.js')]);
             await window.practiceReady;
@@ -394,7 +422,7 @@ document.querySelectorAll('[data-command]').forEach(button=>button.addEventListe
       box.prepend(retry);
     }
   }
-  window.addEventListener('hashchange',loadTools);
+  window.addEventListener('hashchange',()=>loadTools());
   loadTools();
 })();
 

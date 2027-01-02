@@ -24,7 +24,7 @@ window.memories=(()=>{
       if(p.nickname!==undefined){ok(typeof p.nickname==='string'&&p.nickname.length<=24);result.nickname=p.nickname}
       if(done){ok(date(p.done)&&p.ms===target(p));result.done=p.done}
       else if(p.run){
-        ok(date(p.run.from)&&date(p.run.until)&&p.run.until-p.run.from<=180*60000&&typeof p.run.away==='boolean');
+        ok(date(p.run.from)&&date(p.run.until)&&p.run.until>=p.run.from&&p.run.until-p.run.from<=180*60000&&typeof p.run.away==='boolean');
         result.run={from:p.run.from,until:p.run.until,away:p.run.away};
       }
       return result;
@@ -37,9 +37,10 @@ window.memories=(()=>{
     const raw=localStorage.getItem(key);
     return raw===null?blank():validate(JSON.parse(raw));
   }
-  function change(fn){
+  function change(fn,dryRun=false){
     try{
       const state=read();fn(state);const result=validate(state);
+      if(dryRun)return true;
       localStorage.setItem(key,JSON.stringify(result));problem='';
       window.dispatchEvent(new Event('memory-change'));return true;
     }catch{problem='Could not save. Check browser storage or export a backup.';return false}
@@ -82,7 +83,7 @@ window.memories=(()=>{
   function backup(){
     const s=read();settle(s,Date.now());if(s.plant)delete s.plant.run;return s;
   }
-  function merge(incoming){
+  function merge(incoming,dryRun=false){
     if(!incoming)return true;
     return change(s=>{
       settle(s,Date.now());
@@ -97,7 +98,7 @@ window.memories=(()=>{
       }
       const p=incoming.plant;
       if(p&&!s.plant&&!s.trees.some(t=>t.id===p.id)){s.plant={...p};delete s.plant.run}
-    });
+    },dryRun);
   }
   const id=()=>crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   // Settle the old rules first. Editing a goal keeps earned time, replacement starts fresh.

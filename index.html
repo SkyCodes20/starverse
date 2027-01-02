@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="pages.css" />
     <script src="night.js" defer></script>
   <link rel="stylesheet" href="polish331.css">
+    <link rel="stylesheet" href="refinements.css">
     <script src="polish331.js" defer></script>
   </head>
   <body>
@@ -65,7 +66,7 @@
         <a href="#home" data-nav="home">Home</a>
         <a href="#atlas" data-nav="atlas">Learn</a>
         <div class="nav-group">
-          <button class="nav-trigger" type="button" aria-controls="practice-menu" aria-expanded="false">Practice <span aria-hidden="true">⌄</span></button>
+          <button class="nav-trigger" type="button" aria-controls="practice-menu" aria-expanded="false">Practice <span aria-hidden="true" data-icon="down"></span></button>
           <div class="nav-menu" id="practice-menu" hidden>
             <a href="#dsa" data-nav="dsa"><span data-icon="layers"></span>DSA Journey</a>
             <a href="#revision" data-nav="revision"><span data-icon="undo"></span>Revision Center</a>
@@ -73,7 +74,7 @@
         </div>
         <a href="#stars" data-nav="stars">Constellations</a>
         <div class="nav-group">
-          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="tools-menu">Tools <span aria-hidden="true">⌄</span></button>
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="tools-menu">Tools <span aria-hidden="true" data-icon="down"></span></button>
           <div id="tools-menu" class="nav-menu" hidden>
             <a href="#study" data-nav="study"><span data-icon="clock"></span>Study Center</a>
             <a href="#garden" data-nav="garden"><span data-icon="wind"></span>Focus Companions</a>
@@ -91,7 +92,7 @@
           aria-label="Search the site"
           title="Search (Ctrl or Command + K)"
         >
-          <span data-icon="search"></span><kbd>⌘ K</kbd>
+          <span data-icon="search"></span><kbd>Ctrl K</kbd>
         </button>
         <button class="icon-button" id="world-open" aria-label="Choose a world" title="Choose a world" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,14 +113,7 @@
     </header>
     <main id="main" tabindex="-1" class="stage">
       <article class="window" aria-label="STARVERSE">
-        <script>
-          // Set the width before the launcher or any page content can paint.
-          try {
-            const pageKey = location.hash.slice(1).split('/')[0] || 'home';
-            if (localStorage.getItem('starverse.wide.' + pageKey) === '1')
-              document.currentScript.parentElement.classList.add('expanded');
-          } catch {}
-        </script>
+        <script src="window-width.js"></script>
         <div class="window-bar">
           <div class="window-dots">
             <button
@@ -356,7 +350,7 @@
                 height="900"
                 aria-label="Draw with a mouse, stylus or finger"
               ></canvas
-              ><span>Draw on the paper</span>
+              ><span>Draw on the canvas</span>
             </div>
             <div class="tools sketch-tools">
               <div id="swatches" role="group" aria-label="Ink colors"></div>
@@ -395,7 +389,7 @@
                 aria-live="polite"
               ></div>
               <form id="terminal-form">
-                <label for="terminal-input" aria-label="Command">❯</label
+                <label for="terminal-input" aria-label="Command" data-icon="prompt"></label
                 ><input
                   id="terminal-input"
                   spellcheck="false"
@@ -486,7 +480,7 @@
         <span class="desk-path">/</span>
         <div class="problem-nav">
           <button id="desk-prev" aria-label="Previous problem" title="Previous problem" data-symbol="left"></button>
-          <button id="desk-switch" aria-haspopup="dialog" title="Switch problem (⌘ K or Ctrl K)">
+          <button id="desk-switch" aria-haspopup="dialog" title="Switch problem">
             <span data-symbol="list"></span>Problems
           </button>
           <button id="desk-next" aria-label="Next problem" title="Next problem" data-symbol="left"></button>
